@@ -81,6 +81,7 @@ export async function createOutfit(
         ...input,
         userId: userObjectId,
         clothingItemIds,
+        wardrobeItemIds: clothingItemIds,
     });
 
     await outfit.save();
@@ -192,10 +193,12 @@ export async function updateOutfit(
     const updateData: Record<string, unknown> = { ...input };
 
     if (input.clothingItemIds !== undefined) {
-        updateData.clothingItemIds = await verifyWardrobeItems(
+        const validatedItems = await verifyWardrobeItems(
             userObjectId,
             input.clothingItemIds,
         );
+        updateData.clothingItemIds = validatedItems;
+        updateData.wardrobeItemIds = validatedItems;
     }
 
     const updatedOutfit = await Outfit.findOneAndUpdate(
