@@ -1,208 +1,117 @@
 import { env } from "../../config/env";
+import type {
+    FashionCLIPData,
+    FashionCLIPResponse,
+} from "./ai.types";
 
-export class AIClientError extends Error {
-    constructor(
-        message: string,
-        public readonly statusCode: number = 502,
-    ) {
-        super(message);
-        this.name = "AIClientError";
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNumber(value: unknown): value is number {
+    return typeof value === "number" && Number.isFinite(value);
+}
+
+function validateFashionCLIPResponse(data: unknown): FashionCLIPResponse {
+    if (!isRecord(data) || data.status !== "success" || !isRecord(data.data)) {
+        throw new Error("FashionCLIP returned an invalid response.");
     }
+
+    const result = data.data;
+
+    if (
+        typeof result.category !== "string" ||
+        typeof result.color !== "string" ||
+        !(result.secondaryColor === null || typeof result.secondaryColor === "string") ||
+        !isRecord(result.attributes) ||
+        !isRecord(result.confidenceScores) ||
+        !Array.isArray(result.materialMatches) ||
+        !Array.isArray(result.colorRGB) ||
+        result.colorRGB.length !== 3 ||
+        !result.colorRGB.every(
+            (value) => Number.isInteger(value) && value >= 0 && value <= 255,
+        )
+    ) {
+        throw new Error("FashionCLIP response is missing required fields.");
+    }
+
+    for (const key of ["material", "pattern", "occasion", "sleeve", "neckline"]) {
+        const value = result.attributes[key];
+
+        if (value !== undefined && value !== null && typeof value !== "string") {
+            throw new Error(`FashionCLIP returned an invalid attribute: ${key}.`);
+        }
+    }
+
+    for (const key of ["category", "pattern", "occasion", "material"]) {
+        if (!isNumber(result.confidenceScores[key])) {
+            throw new Error(`FashionCLIP returned an invalid ${key} score.`);
+        }
+    }
+
+    for (const match of result.materialMatches) {
+        if (
+            !isRecord(match) ||
+            typeof match.material !== "string" ||
+            !isNumber(match.match_score)
+        ) {
+            throw new Error("FashionCLIP returned an invalid material match.");
+        }
+    }
+
+    return data as unknown as FashionCLIPResponse;
 }
 
-interface AIRequestOptions {
-    timeoutMs?: number;
-    headers?: Record<string, string>;
-}
-
-interface AIImageFile {
-    buffer: Uint8Array;
-    filename: string;
-    mimeType: string;
-}
-
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-
-const ALLOWED_IMAGE_TYPES: Record<string, string[]> = {
-    "image/jpeg": [".jpg", ".jpeg"],
-    "image/png": [".png"],
-};
-
-function getAIServiceURL(): string {
+export async function predictClothing(
+    imageBuffer: Buffer,
+    mimeType: string,
+): Promise<FashionCLIPResponse> {
     const serviceURL = env.AI_SERVICE_URL;
 
     if (!serviceURL) {
-        throw new AIClientError(
-            "AI_SERVICE_URL is not configured.",
-            503,
-        );
+        throw new Error("AI_SERVICE_URL is not configured.");
     }
 
-    return serviceURL.replace(/\/+$/, "");
-}
-
-function normalizeEndpoint(endpoint: string): string {
-    if (!endpoint.trim()) {
-        throw new AIClientError("AI endpoint is required.", 400);
-    }
-
-    const normalizedEndpoint = endpoint.replace(/^\/+/, "");
-
-    if (normalizedEndpoint.split("/").includes("..")) {
-        throw new AIClientError("Invalid AI endpoint.", 400);
-    }
-
-    return normalizedEndpoint;
-}
-
-export async function aiRequest<TResponse>(
-    endpoint: string,
-    payload: unknown,
-    options: AIRequestOptions = {},
-): Promise<TResponse> {
-    const normalizedEndpoint = normalizeEndpoint(endpoint);
-    const baseURL = getAIServiceURL();
-    const timeoutMs = options.timeoutMs ?? env.AI_SERVICE_TIMEOUT_MS;
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-        const response = await fetch(
-            `${baseURL}/${normalizedEndpoint}`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Accept: "application/json",
-                    ...options.headers,
-                },
-                body: JSON.stringify(payload),
-                signal: controller.signal,
-            },
-        );
-
-        if (!response.ok) {
-            throw new AIClientError(
-                `AI service returned HTTP ${response.status}.`,
-                502,
-            );
-        }
-
-        try {
-            return (await response.json()) as TResponse;
-        } catch {
-            throw new AIClientError(
-                "AI service returned an invalid JSON response.",
-                502,
-            );
-        }
-    } catch (error: unknown) {
-        if (error instanceof AIClientError) {
-            throw error;
-        }
-
-        if (error instanceof Error && error.name === "AbortError") {
-            throw new AIClientError("AI service request timed out.", 504);
-        }
-
-        throw new AIClientError(
-            "Unable to connect to the AI service.",
-            503,
-        );
-    } finally {
-        clearTimeout(timeout);
-    }
-}
-
-export async function aiUploadFile(
-    endpoint: string,
-    file: AIImageFile,
-    options: AIRequestOptions = {},
-): Promise<unknown> {
-    const normalizedEndpoint = normalizeEndpoint(endpoint);
-
-    if (!file.buffer.byteLength) {
-        throw new AIClientError("Image file is empty.", 400);
-    }
-
-    if (file.buffer.byteLength > MAX_IMAGE_BYTES) {
-        throw new AIClientError(
-            "Image exceeds the 10 MiB limit.",
-            413,
-        );
-    }
-
-    const dotIndex = file.filename.lastIndexOf(".");
     const extension =
-        dotIndex >= 0 ? file.filename.slice(dotIndex).toLowerCase() : "";
+        mimeType === "image/png" ? "png" :
+        mimeType === "image/jpeg" ? "jpg" :
+        null;
 
-    if (!ALLOWED_IMAGE_TYPES[file.mimeType]?.includes(extension)) {
-        throw new AIClientError("Unsupported image type.", 400);
+    if (!extension) {
+        throw new Error("FashionCLIP accepts JPEG and PNG images only.");
     }
 
-    const form = new FormData();
-    form.append(
-        "file",
-        new Blob([Uint8Array.from(file.buffer)], {
-            type: file.mimeType,
-        }),
-        file.filename,
-    );
+    const formData = new FormData();
+    const imageBlob = new Blob([new Uint8Array(imageBuffer)], { type: mimeType });
 
-    const baseURL = getAIServiceURL();
-    const timeoutMs = options.timeoutMs ?? env.AI_SERVICE_TIMEOUT_MS;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    formData.append("file", imageBlob, `clothing-image.${extension}`);
 
-    const headers = {
-        Accept: "application/json",
-        ...options.headers,
-    };
-    delete headers["Content-Type"];
-    delete headers["content-type"];
+    let response: Response;
 
     try {
-        const response = await fetch(
-            `${baseURL}/${normalizedEndpoint}`,
+        response = await fetch(
+            `${serviceURL.replace(/\/+$/, "")}/predict`,
             {
                 method: "POST",
-                headers,
-                body: form,
-                signal: controller.signal,
+                body: formData,
+                signal: AbortSignal.timeout(env.AI_SERVICE_TIMEOUT_MS),
             },
         );
-
-        if (!response.ok) {
-            throw new AIClientError(
-                `AI service returned HTTP ${response.status}.`,
-                502,
-            );
-        }
-
-        try {
-            const result: unknown = await response.json();
-            return result;
-        } catch {
-            throw new AIClientError(
-                "AI service returned an invalid JSON response.",
-                502,
-            );
-        }
-    } catch (error: unknown) {
-        if (error instanceof AIClientError) {
-            throw error;
-        }
-
-        if (error instanceof Error && error.name === "AbortError") {
-            throw new AIClientError("AI service request timed out.", 504);
-        }
-
-        throw new AIClientError(
-            "Unable to connect to the AI service.",
-            503,
-        );
-    } finally {
-        clearTimeout(timeout);
+    } catch {
+        throw new Error("Unable to connect to the FashionCLIP service.");
     }
+
+    if (!response.ok) {
+        throw new Error(`FashionCLIP service returned HTTP ${response.status}.`);
+    }
+
+    let result: unknown;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("FashionCLIP service returned invalid JSON.");
+    }
+
+    return validateFashionCLIPResponse(result);
 }

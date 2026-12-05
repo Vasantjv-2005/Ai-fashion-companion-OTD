@@ -1,138 +1,77 @@
-
 import { describe, expect, it } from "vitest";
 import { validateClothingInference } from "../../src/modules/wardrobe-intelligence/wardrobe-intelligence.validator";
 
 const validInference = {
-    name: "Black Cotton Shirt",
-    category: "shirt",
-    color: "black",
+    name: "Jacket",
+    category: "jacket",
+    color: "brown",
     secondaryColor: null,
-
     attributes: {
-        style: "casual",
+        style: null,
         sleeveLength: "full",
-        fabric: "cotton",
+        fabric: "leather",
         pattern: "solid",
-        season: "winter",
+        season: null,
         occasion: "everyday",
         brand: null,
     },
-
-    confidence: {
-        overall: 0.95,
-        category: 0.98,
-        color: 0.99,
-        style: 0.90,
-        fabric: 0.85,
+    confidence: 0.9604,
+    rawPrediction: {
+        category: "Jacket",
+        color: "Brown",
+        secondaryColor: null,
+        attributes: {
+            material: "Leather",
+            pattern: "Plain",
+            occasion: "Casual",
+            sleeve: "Full Sleeve",
+            neckline: "Unknown",
+        },
+        confidenceScores: {
+            category: 96.04,
+            pattern: 89.33,
+            occasion: 67.67,
+            material: 81.31,
+        },
+        materialMatches: [
+            { material: "Leather", match_score: 81.31 },
+            { material: "Fleece", match_score: 5.71 },
+            { material: "Cotton", match_score: 4.4 },
+        ],
+        colorRGB: [108, 77, 55],
     },
-
+    modelVersion: null,
+    requestId: null,
     image: {
-        imageUrl: "https://example.com/shirt.jpg",
-        storageKey: "wardrobe/shirt-001",
+        imageUrl: "https://example.com/api/wardrobe/images/test-image",
+        storageKey: "test-image",
     },
 };
 
-// 10 valid clothing objects
 const validSamples = [
     validInference,
-    {
-        ...validInference,
-        name: "White T-Shirt",
-        category: "tshirt",
-        color: "white",
-        attributes: { ...validInference.attributes, sleeveLength: "short", season: "summer" },
-    },
-    {
-        ...validInference,
-        name: "Beige Top",
-        category: "top",
-        color: "beige",
-        attributes: { ...validInference.attributes, style: "minimalist" },
-    },
-    {
-        ...validInference,
-        name: "Blue Blouse",
-        category: "blouse",
-        color: "blue",
-        attributes: { ...validInference.attributes, style: "elegant", fabric: "silk" },
-    },
-    {
-        ...validInference,
-        name: "Gray Trousers",
-        category: "trousers",
-        color: "gray",
-        attributes: { ...validInference.attributes, style: "workwear" },
-    },
-    {
-        ...validInference,
-        name: "Blue Jeans",
-        category: "jeans",
-        color: "blue",
-        attributes: { ...validInference.attributes, fabric: "denim", pattern: "solid" },
-    },
-    {
-        ...validInference,
-        name: "Green Shorts",
-        category: "shorts",
-        color: "green",
-        attributes: { ...validInference.attributes, sleeveLength: "not-applicable", season: "summer" },
-    },
-    {
-        ...validInference,
-        name: "Pink Skirt",
-        category: "skirt",
-        color: "pink",
-        attributes: { ...validInference.attributes, pattern: "floral" },
-    },
-    {
-        ...validInference,
-        name: "Red Dress",
-        category: "dress",
-        color: "red",
-        attributes: { ...validInference.attributes, style: "romantic", occasion: "party" },
-    },
-    {
-        ...validInference,
-        name: "Navy Jacket",
-        category: "jacket",
-        color: "navy",
-        attributes: { ...validInference.attributes, fabric: "wool", season: "winter" },
-    },
+    { ...validInference, name: "White T-Shirt", category: "tshirt", color: "white" },
+    { ...validInference, name: "Beige Top", category: "top", color: "beige" },
+    { ...validInference, name: "Blue Blouse", category: "blouse", color: "blue" },
+    { ...validInference, name: "Gray Trousers", category: "trousers", color: "gray" },
+    { ...validInference, name: "Blue Jeans", category: "jeans", color: "blue" },
+    { ...validInference, name: "Green Shorts", category: "shorts", color: "green" },
+    { ...validInference, name: "Pink Skirt", category: "skirt", color: "pink" },
+    { ...validInference, name: "Red Dress", category: "dress", color: "red" },
+    { ...validInference, name: "Navy Jacket", category: "jacket", color: "navy" },
 ];
 
-// 10 invalid clothing objects
 const invalidSamples: unknown[] = [
     { ...validInference, category: "electronics" },
     { ...validInference, color: "transparent" },
     { ...validInference, secondaryColor: "neon" },
-    {
-        ...validInference,
-        attributes: { ...validInference.attributes, style: "sport" },
-    },
-    {
-        ...validInference,
-        attributes: { ...validInference.attributes, sleeveLength: "long" },
-    },
-    {
-        ...validInference,
-        attributes: { ...validInference.attributes, fabric: "organic cotton" },
-    },
-    {
-        ...validInference,
-        attributes: { ...validInference.attributes, pattern: "polka-dots" },
-    },
-    {
-        ...validInference,
-        attributes: { ...validInference.attributes, season: "monsoon" },
-    },
-    {
-        ...validInference,
-        attributes: { ...validInference.attributes, occasion: "daily wear" },
-    },
-    {
-        ...validInference,
-        confidence: { ...validInference.confidence, overall: 1.5 },
-    },
+    { ...validInference, attributes: { ...validInference.attributes, style: "sport" } },
+    { ...validInference, attributes: { ...validInference.attributes, sleeveLength: "long" } },
+    { ...validInference, attributes: { ...validInference.attributes, fabric: "organic cotton" } },
+    { ...validInference, attributes: { ...validInference.attributes, pattern: "polka-dots" } },
+    { ...validInference, attributes: { ...validInference.attributes, season: "monsoon" } },
+    { ...validInference, attributes: { ...validInference.attributes, occasion: "daily wear" } },
+    { ...validInference, confidence: 1.5 },
 ];
 
 describe("Clothing Inference Validation", () => {

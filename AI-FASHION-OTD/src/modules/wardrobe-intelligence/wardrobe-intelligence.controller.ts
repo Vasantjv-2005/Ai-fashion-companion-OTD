@@ -1,280 +1,181 @@
-import type { Request, Response, NextFunction } from "express";
-import { AIClientError } from "../../integrations/ai/ai.client";
+import type { RequestHandler } from "express";
 import {
-  getWardrobeAnalytics,
-  analyzeWardrobeGaps,
-  getWardrobeGaps,
-  updateGapStatus,
-  logWardrobeUsage,
-  getItemUsageStats,
-  recognizeClothingImage,
-  WardrobeIntelligenceServiceError,
+    deleteWardrobeImage,
+    saveWardrobeImage,
+} from "../../integrations/storage/gridfs.service";
+import {
+    getReviewStatus,
+    inferClothingFromImage,
 } from "./wardrobe-intelligence.service";
-import {
-  validateLogUsage,
-  validateUpdateGapStatus,
-  validateGapQuery,
-} from "./wardrobe-intelligence.validator";
+import { validateClothingInference } from "./wardrobe-intelligence.validator";
+import { createWardrobeItem } from "../wardrobe/wardrobe.service";
+import { wardrobeImageBelongsToOwner } from "../../integrations/storage/gridfs.service";
 
-function getUserId(req: Request): string | null {
-  const user = (
-    req as Request & { user?: { id?: string; _id?: string } }
-  ).user;
+function getUserId(req: Parameters<RequestHandler>[0]): string | null {
+    const user = (
+        req as typeof req & {
+            user?: { id?: string; _id?: string };
+        }
+    ).user;
 
-  return user?.id ?? user?._id ?? null;
+    const id = user?.id ?? user?._id;
+    return id ? String(id) : null;
 }
 
-function handleIntelligenceError(
-  error: unknown,
-  res: Response,
-  next: NextFunction,
-): void {
-  if (error instanceof AIClientError) {
-    res.status(error.statusCode).json({
-      success: false,
-      message: error.message,
-    });
-    return;
-  }
+export const recognizeClothingController: RequestHandler = async (
+    req,
+    res,
+    next,
+) => {
+    const file = req.file;
+    const userId = getUserId(req);
 
-  if (error instanceof WardrobeIntelligenceServiceError) {
-    res.status(error.statusCode).json({
-      success: false,
-      message: error.message,
-    });
-    return;
-  }
+    if (!userId) {
+        res.status(401).json({
+            success: false,
+            message: "Authentication required.",
+        });
+        return;
+    }
 
-  next(error);
-}
+    if (!file || file.size === 0) {
+        res.status(400).json({
+            success: false,
+            message: "Upload a non-empty image using the image field.",
+        });
+        return;
+    }
 
-export async function recognizeClothingImageController(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  if (!getUserId(req)) {
-    res.status(401).json({
-      success: false,
-      message: "Authentication required.",
-    });
-    return;
-  }
+    let savedStorageKey: string | undefined;
 
-  if (!req.file || req.file.size === 0) {
-    res.status(400).json({
-      success: false,
-      message: "A non-empty image file is required.",
-    });
-    return;
-  }
+    try {
+        const inference = await inferClothingFromImage(
+            file.buffer,
+            file.mimetype,
+        );
 
-  try {
-    const result = await recognizeClothingImage({
-      buffer: req.file.buffer,
-      originalname: req.file.originalname,
-      mimetype: req.file.mimetype,
-    });
+        const savedImage = await saveWardrobeImage(
+            file.buffer,
+            file.originalname,
+            file.mimetype,
+            userId,
+        );
+        savedStorageKey = savedImage.storageKey;
 
-    res.status(200).json({
-      success: true,
-      requiresUserConfirmation: result.requiresUserConfirmation,
-      data: result.prediction,
-    });
-  } catch (error: unknown) {
-    handleIntelligenceError(error, res, next);
-  }
-}
+        const host = req.get("host");
+        if (!host) {
+            throw new Error("Could not determine the server address.");
+        }
 
-export async function getAnalyticsController(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const userId = getUserId(req);
-  if (!userId) {
-    res.status(401).json({
-      success: false,
-      message: "Authentication required.",
-    });
-    return;
-  }
+        const imageUrl = new URL(
+            `/api/wardrobe/images/${encodeURIComponent(savedImage.storageKey)}`,
+            `${req.protocol}://${host}`,
+        ).toString();
 
-  try {
-    const analytics = await getWardrobeAnalytics(userId);
-    res.status(200).json({ success: true, data: analytics });
-  } catch (error: unknown) {
-    handleIntelligenceError(error, res, next);
-  }
-}
+        const validation = validateClothingInference({
+            ...inference,
+            image: {
+                imageUrl,
+                storageKey: savedImage.storageKey,
+            },
+        });
 
-export async function analyzeGapsController(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const userId = getUserId(req);
-  if (!userId) {
-    res.status(401).json({
-      success: false,
-      message: "Authentication required.",
-    });
-    return;
-  }
+        if (!validation.success) {
+            await deleteWardrobeImage(savedImage.storageKey);
+            savedStorageKey = undefined;
 
-  try {
-    const gaps = await analyzeWardrobeGaps(userId);
-    res.status(200).json({ success: true, data: gaps });
-  } catch (error: unknown) {
-    handleIntelligenceError(error, res, next);
-  }
-}
+            res.status(502).json({
+                success: false,
+                message: "The AI result could not be validated.",
+            });
+            return;
+        }
 
-export async function getGapsController(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const userId = getUserId(req);
-  if (!userId) {
-    res.status(401).json({
-      success: false,
-      message: "Authentication required.",
-    });
-    return;
-  }
+        res.status(200).json({
+            success: true,
+            data: validation.data,
+            reviewStatus: getReviewStatus(),
+        });
 
-  const validation = validateGapQuery(req.query);
-  if (!validation.success) {
-    res.status(400).json({
-      success: false,
-      message: "Invalid query parameters.",
-      errors: validation.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      })),
-    });
-    return;
-  }
+        savedStorageKey = undefined;
+    } catch (error) {
+        if (savedStorageKey) {
+            await deleteWardrobeImage(savedStorageKey).catch(() => undefined);
+        }
+        console.error("Clothing recognition failed:", error);
+        
+        next(error);
+    }
+};
 
-  try {
-    const gaps = await getWardrobeGaps(userId, validation.data);
-    res.status(200).json({ success: true, data: gaps });
-  } catch (error: unknown) {
-    handleIntelligenceError(error, res, next);
-  }
-}
+export const confirmClothingController: RequestHandler = async (
+    req,
+    res,
+    next,
+) => {
+    const userId = getUserId(req);
 
-export async function updateGapStatusController(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const userId = getUserId(req);
-  if (!userId) {
-    res.status(401).json({
-      success: false,
-      message: "Authentication required.",
-    });
-    return;
-  }
+    if (!userId) {
+        res.status(401).json({
+            success: false,
+            message: "Authentication required.",
+        });
+        return;
+    }
 
-  const gapId = req.params.id as string;
-  if (!gapId) {
-    res.status(400).json({
-      success: false,
-      message: "Gap ID is required.",
-    });
-    return;
-  }
+    const validation = validateClothingInference(req.body);
 
-  const validation = validateUpdateGapStatus(req.body);
-  if (!validation.success) {
-    res.status(400).json({
-      success: false,
-      message: "Validation failed.",
-      errors: validation.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      })),
-    });
-    return;
-  }
+    if (!validation.success) {
+        res.status(400).json({
+            success: false,
+            message: "Invalid clothing confirmation data.",
+            errors: validation.error.issues.map((issue) => ({
+                field: issue.path.join("."),
+                message: issue.message,
+            })),
+        });
+        return;
+    }
 
-  try {
-    const gap = await updateGapStatus(
-      userId,
-      gapId,
-      validation.data.status,
-    );
-    res.status(200).json({ success: true, data: gap });
-  } catch (error: unknown) {
-    handleIntelligenceError(error, res, next);
-  }
-}
+    const inference = validation.data;
 
-export async function logUsageController(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const userId = getUserId(req);
-  if (!userId) {
-    res.status(401).json({
-      success: false,
-      message: "Authentication required.",
-    });
-    return;
-  }
+    if (!inference.color) {
+        res.status(400).json({
+            success: false,
+            message: "Confirm a color before saving this item.",
+        });
+        return;
+    }
 
-  const validation = validateLogUsage(req.body);
-  if (!validation.success) {
-    res.status(400).json({
-      success: false,
-      message: "Validation failed.",
-      errors: validation.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      })),
-    });
-    return;
-  }
+    if (!inference.image) {
+        res.status(400).json({
+            success: false,
+            message: "The recognized image reference is required.",
+        });
+        return;
+    }
 
-  try {
-    const usage = await logWardrobeUsage(userId, validation.data);
-    res.status(201).json({ success: true, data: usage });
-  } catch (error: unknown) {
-    handleIntelligenceError(error, res, next);
-  }
-}
+    try {
+        const ownsImage = await wardrobeImageBelongsToOwner(
+            inference.image.storageKey,
+            userId,
+        );
 
-export async function getItemStatsController(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const userId = getUserId(req);
-  if (!userId) {
-    res.status(401).json({
-      success: false,
-      message: "Authentication required.",
-    });
-    return;
-  }
+        if (!ownsImage) {
+            res.status(404).json({
+                success: false,
+                message: "Image not found.",
+            });
+            return;
+        }
 
-  const itemId = req.params.itemId as string;
-  if (!itemId) {
-    res.status(400).json({
-      success: false,
-      message: "Item ID is required.",
-    });
-    return;
-  }
+        const item = await createWardrobeItem(userId, inference);
 
-  try {
-    const stats = await getItemUsageStats(userId, itemId);
-    res.status(200).json({ success: true, data: stats });
-  } catch (error: unknown) {
-    handleIntelligenceError(error, res, next);
-  }
-}
+        res.status(201).json({
+            success: true,
+            data: item,
+        });
+    } catch (error) {
+        next(error);
+    }
+};

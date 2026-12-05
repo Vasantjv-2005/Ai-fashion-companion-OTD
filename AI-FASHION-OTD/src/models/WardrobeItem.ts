@@ -132,6 +132,8 @@ export interface IWardrobeItem {
   season: string | null;
   occasion: string | null;
   brand: string | null;
+  image_url: string | null;
+  image_storage_key: string | null;
   description: string | null;
   is_favorite: boolean;
   user_id: Types.ObjectId;
@@ -181,6 +183,16 @@ const wardrobeItemSchema = new Schema<IWardrobeItem>(
       default: null,
       trim: true,
       maxlength: 100,
+    },
+    image_url: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    image_storage_key: {
+      type: String,
+      default: null,
+      trim: true,
     },
     description: {
       type: String,
