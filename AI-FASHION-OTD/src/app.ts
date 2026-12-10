@@ -70,8 +70,8 @@ app.get("/health", (_req, res) => {
 // Module routes
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/profile", profileRoutes);
-app.use("/api/wardrobe", wardrobeRoutes);
 app.use("/api/wardrobe", wardrobeImageRoutes);
+app.use("/api/wardrobe", wardrobeRoutes);
 app.use("/api/outfits", outfitRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/ai", aiRoutes);

@@ -42,7 +42,8 @@ async function logOutfitWear(userId, input) {
             throw new OutfitHistoryServiceError("Outfit not found or access denied.", 404);
         }
         outfitName = outfitName || outfit.name;
-        wardrobeItemObjectIds = outfit.wardrobeItemIds.map((id) => id instanceof mongoose_1.default.Types.ObjectId ? id : new mongoose_1.default.Types.ObjectId(String(id)));
+        const rawIds = outfit.wardrobeItemIds?.length ? outfit.wardrobeItemIds : outfit.clothingItemIds || [];
+        wardrobeItemObjectIds = rawIds.map((id) => id instanceof mongoose_1.default.Types.ObjectId ? id : new mongoose_1.default.Types.ObjectId(String(id)));
         // Update wornAt on the outfit document
         outfit.wornAt = input.wornAt || new Date();
         await outfit.save();

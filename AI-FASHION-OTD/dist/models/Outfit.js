@@ -79,11 +79,16 @@ const outfitSchema = new mongoose_1.Schema({
                 ref: "WardrobeItem",
             },
         ],
-        required: true,
-        validate: {
-            validator: (items) => items.length > 0,
-            message: "An outfit must contain at least one wardrobe item.",
-        },
+        default: [],
+    },
+    clothingItemIds: {
+        type: [
+            {
+                type: mongoose_1.Schema.Types.ObjectId,
+                ref: "WardrobeItem",
+            },
+        ],
+        default: [],
     },
     occasion: {
         type: String,
@@ -120,6 +125,14 @@ const outfitSchema = new mongoose_1.Schema({
     timestamps: true,
     collection: "outfits",
     versionKey: false,
+});
+outfitSchema.pre("validate", function () {
+    if ((!this.wardrobeItemIds || this.wardrobeItemIds.length === 0) && this.clothingItemIds?.length) {
+        this.wardrobeItemIds = this.clothingItemIds;
+    }
+    if ((!this.clothingItemIds || this.clothingItemIds.length === 0) && this.wardrobeItemIds?.length) {
+        this.clothingItemIds = this.wardrobeItemIds;
+    }
 });
 outfitSchema.index({ userId: 1, createdAt: -1 });
 outfitSchema.index({ userId: 1, isFavorite: 1 });

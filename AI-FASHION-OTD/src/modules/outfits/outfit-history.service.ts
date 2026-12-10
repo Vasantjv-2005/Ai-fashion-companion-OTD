@@ -42,7 +42,8 @@ export async function logOutfitWear(
         }
 
         outfitName = outfitName || outfit.name;
-        wardrobeItemObjectIds = outfit.wardrobeItemIds.map((id) =>
+        const rawIds = outfit.wardrobeItemIds?.length ? outfit.wardrobeItemIds : outfit.clothingItemIds || [];
+        wardrobeItemObjectIds = rawIds.map((id) =>
             id instanceof mongoose.Types.ObjectId ? id : new mongoose.Types.ObjectId(String(id)),
         );
 

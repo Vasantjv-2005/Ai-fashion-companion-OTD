@@ -58,6 +58,7 @@ async function createOutfit(userId, input) {
         ...input,
         userId: userObjectId,
         clothingItemIds,
+        wardrobeItemIds: clothingItemIds,
     });
     await outfit.save();
     return outfit.toObject();
@@ -132,7 +133,9 @@ async function updateOutfit(userId, outfitId, input) {
     }
     const updateData = { ...input };
     if (input.clothingItemIds !== undefined) {
-        updateData.clothingItemIds = await verifyWardrobeItems(userObjectId, input.clothingItemIds);
+        const validatedItems = await verifyWardrobeItems(userObjectId, input.clothingItemIds);
+        updateData.clothingItemIds = validatedItems;
+        updateData.wardrobeItemIds = validatedItems;
     }
     const updatedOutfit = await Outfit_1.default.findOneAndUpdate({
         _id: outfitObjectId,

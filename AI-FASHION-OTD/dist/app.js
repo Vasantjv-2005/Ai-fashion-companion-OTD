@@ -64,8 +64,8 @@ app.get("/health", (_req, res) => {
 // Module routes
 app.use("/api/auth", authLimiter, auth_routes_1.default);
 app.use("/api/profile", profile_routes_1.default);
-app.use("/api/wardrobe", wardrobe_routes_1.default);
 app.use("/api/wardrobe", wardrobe_image_routes_1.default);
+app.use("/api/wardrobe", wardrobe_routes_1.default);
 app.use("/api/outfits", outfits_routes_1.default);
 app.use("/api/events", events_routes_1.default);
 app.use("/api/ai", ai_routes_1.default);
