@@ -1,3 +1,4 @@
+
 * {
   box-sizing: border-box;
 }
@@ -65,6 +66,8 @@ button:disabled {
   letter-spacing: 0.14em;
 }
 
+/* Main sections */
+
 .upload-section,
 .recommendation-section,
 .closet-section {
@@ -87,6 +90,8 @@ button:disabled {
   color: #716b77;
   line-height: 1.6;
 }
+
+/* Upload section */
 
 .upload-label {
   display: inline-block;
@@ -143,6 +148,8 @@ button:disabled {
   color: #49345a;
 }
 
+/* Forms and input fields */
+
 .form-field {
   display: flex;
   flex-direction: column;
@@ -162,7 +169,7 @@ button:disabled {
 .closet-controls select {
   width: 100%;
   min-width: 0;
-  min-height: 43px;
+  min-height: 45px;
   padding: 10px 12px;
   border: 1px solid #ded5e5;
   border-radius: 10px;
@@ -178,6 +185,14 @@ button:disabled {
   border-color: #8764a8;
   outline-color: #8764a8;
 }
+
+.form-field small {
+  color: #807887;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Buttons */
 
 .primary-button,
 .secondary-button,
@@ -207,7 +222,7 @@ button:disabled {
   color: #604d6d;
 }
 
-.secondary-button:hover {
+.secondary-button:hover:not(:disabled) {
   background: #f6f0fa;
 }
 
@@ -217,7 +232,7 @@ button:disabled {
   color: #a12d35;
 }
 
-.delete-button:hover {
+.delete-button:hover:not(:disabled) {
   background: #ffe0e0;
 }
 
@@ -231,6 +246,8 @@ button:disabled {
 .button-row button {
   flex: 1;
 }
+
+/* Status messages */
 
 .status-message {
   margin: 16px 0;
@@ -256,7 +273,7 @@ button:disabled {
   line-height: 1.5;
 }
 
-/* Outfit recommendations */
+/* Outfit recommendation section */
 
 .recommendation-section {
   margin-top: 35px;
@@ -279,22 +296,49 @@ button:disabled {
   line-height: 1.6;
 }
 
-.recommendation-controls {
-  display: flex;
-  align-items: end;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin: 22px 0;
+.recommendation-form {
+  padding: 22px;
+  border: 1px solid #eee7f3;
+  border-radius: 16px;
+  background: #fcfaff;
 }
 
-.recommendation-controls .form-field {
-  flex: 1;
-  min-width: 220px;
-  margin-bottom: 0;
+.recommendation-form > .form-field {
+  margin-top: 0;
+  margin-bottom: 22px;
 }
 
-.recommendation-controls input {
+.recommendation-form > .form-field input {
   width: 100%;
+}
+
+.preference-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 22px;
+}
+
+.preference-grid .form-field {
+  margin: 8px 0 16px;
+}
+
+.generate-button {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 10px;
+  font-size: 1rem;
+}
+
+.recommendation-hint {
+  margin: 14px 0 0;
+  color: #807887;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.loading-text {
+  margin-top: 20px;
 }
 
 .recommendation-result {
@@ -306,11 +350,20 @@ button:disabled {
   color: #49345a;
 }
 
+.recommendation-details {
+  color: #716b77;
+  line-height: 1.7;
+  text-transform: capitalize;
+  overflow-wrap: anywhere;
+}
+
 .recommendation-message {
   margin: 10px 0 18px;
   color: #666;
   line-height: 1.6;
 }
+
+/* Outfit cards */
 
 .outfit-option {
   margin: 22px 0;
@@ -320,9 +373,27 @@ button:disabled {
   background: #fcfaff;
 }
 
+.outfit-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .outfit-option h3 {
   margin: 0 0 12px;
   color: #49345a;
+}
+
+.match-score {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #eee6f5;
+  color: #604079;
+  font-size: 0.85rem;
+  font-weight: 800;
 }
 
 .recommendation-grid {
@@ -373,7 +444,7 @@ button:disabled {
   background: #5f3d7b;
 }
 
-/* Closet */
+/* Digital Closet */
 
 .closet-controls {
   display: grid;
@@ -432,6 +503,8 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+/* Empty closet and image placeholder */
+
 .empty-closet {
   padding: 38px 16px;
   border: 1px dashed #ddd0e7;
@@ -448,6 +521,10 @@ button:disabled {
 .empty-closet p {
   margin-bottom: 0;
   line-height: 1.6;
+}
+
+.empty-closet .primary-button {
+  margin-top: 15px;
 }
 
 .image-placeholder {
@@ -480,6 +557,14 @@ button:disabled {
     border-radius: 16px;
   }
 
+  .recommendation-form {
+    padding: 16px;
+  }
+
+  .preference-grid {
+    grid-template-columns: 1fr;
+  }
+
   .closet-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
@@ -493,13 +578,9 @@ button:disabled {
     padding: 12px;
   }
 
-  .recommendation-controls {
-    align-items: stretch;
+  .section-heading {
+    align-items: flex-start;
     flex-direction: column;
-  }
-
-  .recommendation-controls .primary-button {
-    width: 100%;
   }
 }
 

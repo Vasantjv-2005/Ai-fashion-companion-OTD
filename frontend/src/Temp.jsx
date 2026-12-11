@@ -1,40 +1,98 @@
-
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import "./App.css";
 
 const API = "http://127.0.0.1:8000";
 
 const CATEGORIES = [
-  "Shirt", "T-Shirt", "Top", "Blouse", "Kurti", "Kurta",
-  "Dress", "Gown", "Saree", "Lehenga", "Skirt", "Jeans",
-  "Trousers", "Pants", "Shorts", "Leggings", "Jeggings",
-  "Jacket", "Blazer", "Sweater", "Hoodie", "Coat",
-  "Suit", "Ethnic Wear", "Traditional Wear", "Nightwear",
-  "Sportswear", "Footwear", "Shoes", "Sandals", "Heels",
-  "Sneakers", "Boots", "Slippers", "Accessories",
-  "Bag", "Watch", "Belt", "Scarf", "Other"
+  "Shirt", "T-Shirt", "Top", "Crop Top", "Tank Top", "Blouse",
+  "Kurti", "Kurta", "Dress", "Bodycon Dress", "Party Dress",
+  "Maxi Dress", "Mini Dress", "Midi Dress", "Gown", "Jumpsuit",
+  "Saree", "Lehenga", "Salwar Suit", "Anarkali Dress", "Ethnic Wear",
+  "Jeans", "Trousers", "Palazzo Pants", "Leggings", "Shorts",
+  "Skirt", "Hoodie", "Sweater", "Cardigan", "Jacket", "Blazer",
+  "Coat", "Track Pants", "Shoes", "Sneakers", "Sandals", "Heels",
+  "Boots", "Slippers", "Bag", "Handbag", "Scarf", "Watch",
+  "Belt", "Cap", "Socks", "Dupatta", "Unknown"
 ];
 
 const COLORS = [
-  "Black", "White", "Grey", "Red", "Blue", "Navy Blue",
-  "Sky Blue", "Green", "Dark Green", "Yellow", "Orange",
-  "Pink", "Light Pink", "Purple", "Violet", "Brown",
-  "Beige", "Cream", "Maroon", "Peach", "Lavender",
-  "Turquoise", "Gold", "Silver", "Multicolor", "Other"
+  "Black", "White", "Grey", "Charcoal Grey", "Light Grey",
+  "Red", "Dark Red", "Maroon", "Blue", "Navy Blue", "Sky Blue",
+  "Royal Blue", "Green", "Olive Green", "Dark Green", "Mint Green",
+  "Yellow", "Mustard Yellow", "Orange", "Pink", "Baby Pink",
+  "Hot Pink", "Purple", "Lavender", "Brown", "Dark Brown",
+  "Beige", "Cream", "Peach", "Gold", "Silver", "Multicolor",
+  "Unknown"
 ];
 
 const FABRICS = [
-  "Cotton", "Silk", "Denim", "Polyester", "Wool",
-  "Linen", "Rayon", "Chiffon", "Georgette", "Velvet",
-  "Satin", "Nylon", "Leather", "Lace", "Crepe",
-  "Net", "Knitted", "Unknown", "Other"
+  "Cotton", "Silk", "Denim", "Polyester", "Wool", "Linen",
+  "Rayon", "Chiffon", "Georgette", "Velvet", "Satin", "Nylon",
+  "Leather", "Lace", "Crepe", "Net", "Knitted", "Unknown", "Other"
 ];
 
 const PATTERNS = [
   "Plain", "Printed", "Floral", "Striped", "Checked",
   "Polka Dot", "Geometric", "Abstract", "Embroidered",
-  "Solid", "Graphic", "Traditional", "Other", "Unknown"
+  "Solid", "Graphic", "Traditional", "Unknown", "Other"
 ];
+
+const DESTINATIONS = [
+  "Beach", "College", "Office", "Restaurant", "Shopping Mall",
+  "Hill Station", "Park", "Cinema", "Wedding Venue", "Gym",
+  "Airport", "Resort", "Cafe", "Temple", "Date Night",
+  "Party Venue", "Family Function"
+];
+
+const OCCASIONS = [
+  "birthday",
+  "party",
+  "date night",
+  "wedding",
+  "reception",
+  "family function",
+  "festival",
+  "office",
+  "formal meeting",
+  "college",
+  "casual",
+  "shopping",
+  "beach vacation",
+  "travel",
+  "dinner",
+  "sports"
+];
+
+const WEATHER_OPTIONS = [
+  "sunny", "hot", "humid", "rainy",
+  "cloudy", "mild", "cold", "windy", "snowy"
+];
+
+const MOODS = [
+  "confident", "elegant", "casual",
+  "relaxed", "bold", "romantic", "minimal"
+];
+
+const STYLES = [
+  "western", "traditional", "indo-western",
+  "streetwear", "minimalist", "casual", "formal"
+];
+
+async function readResponse(response) {
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const detail = data.detail || data.message;
+
+    throw new Error(
+      typeof detail === "string"
+        ? detail
+        : "Something went wrong. Please try again."
+    );
+  }
+
+  return data;
+}
 
 function getImageUrl(path) {
   if (!path) return "";
@@ -47,44 +105,51 @@ function getImageUrl(path) {
     return path;
   }
 
-  if (path.startsWith("/")) {
-    return `${API}${path}`;
-  }
-
-  return `${API}/${path}`;
+  return path.startsWith("/")
+    ? `${API}${path}`
+    : `${API}/${path}`;
 }
 
 function App() {
-  // Upload and AI analysis states
+  // Upload and AI analysis
   const [selectedFile, setSelectedFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [analysis, setAnalysis] = useState(null);
-
-  const [category, setCategory] = useState("Other");
-  const [color, setColor] = useState("Other");
-  const [fabric, setFabric] = useState("Unknown");
-  const [pattern, setPattern] = useState("Unknown");
-
+  const [category, setCategory] = useState("Unknown");
+  const [color, setColor] = useState("Unknown");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Closet states
+  // Persistent Digital Closet
   const [closet, setCloset] = useState([]);
+  const [closetLoading, setClosetLoading] = useState(true);
+  const [closetError, setClosetError] = useState("");
+
+  // Search and filters
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [colorFilter, setColorFilter] = useState("All");
   const [fabricFilter, setFabricFilter] = useState("All");
   const [patternFilter, setPatternFilter] = useState("All");
 
-  // Edit states
+  // Edit item
   const [editingId, setEditingId] = useState(null);
-  const [editCategory, setEditCategory] = useState("Other");
-  const [editColor, setEditColor] = useState("Other");
+  const [editCategory, setEditCategory] = useState("Unknown");
+  const [editColor, setEditColor] = useState("Unknown");
   const [editFabric, setEditFabric] = useState("Unknown");
   const [editPattern, setEditPattern] = useState("Unknown");
+  const [editLoading, setEditLoading] = useState(false);
 
-  // Outfit recommendation states
+  // Recommendation preferences
+  const [destination, setDestination] = useState("");
   const [occasion, setOccasion] = useState("");
+  const [customOccasion, setCustomOccasion] = useState("");
+  const [weather, setWeather] = useState("sunny");
+  const [temperature, setTemperature] = useState("28");
+  const [mood, setMood] = useState("confident");
+  const [style, setStyle] = useState("western");
+
+  // Recommendation result
   const [recommendation, setRecommendation] = useState(null);
   const [recommendationLoading, setRecommendationLoading] = useState(false);
   const [recommendationError, setRecommendationError] = useState("");
@@ -94,31 +159,42 @@ function App() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  // Load closet when the application starts
   useEffect(() => {
     loadCloset();
   }, []);
 
-  // Get saved clothing items
+  // ------------------------------------------
+  // LOAD CLOSET
+  // ------------------------------------------
+
   async function loadCloset() {
+    setClosetLoading(true);
+    setClosetError("");
+
     try {
       const response = await fetch(`${API}/clothing-items`);
+      const data = await readResponse(response);
 
-      if (!response.ok) {
-        throw new Error("Could not load your closet.");
-      }
+      const items = Array.isArray(data)
+        ? data
+        : Array.isArray(data.items)
+          ? data.items
+          : [];
 
-      const data = await response.json();
-
-      setCloset(Array.isArray(data) ? data : data.items || []);
+      setCloset(items);
     } catch (err) {
-      setError(
-        "Could not connect to the backend. Make sure FastAPI is running."
+      setClosetError(
+        err.message || "Could not connect to the backend."
       );
+    } finally {
+      setClosetLoading(false);
     }
   }
 
-  // Select an image
+  // ------------------------------------------
+  // SELECT IMAGE
+  // ------------------------------------------
+
   function handleFileChange(event) {
     const file = event.target.files?.[0];
 
@@ -130,8 +206,20 @@ function App() {
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image.");
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Please upload a JPG, PNG, or WebP image.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Image size must be below 10 MB.");
       event.target.value = "";
       return;
     }
@@ -151,7 +239,10 @@ function App() {
     reader.readAsDataURL(file);
   }
 
-  // Analyze clothing image using AI backend
+  // ------------------------------------------
+  // ANALYZE IMAGE
+  // ------------------------------------------
+
   async function analyzeClothing() {
     if (!selectedFile) {
       setError("Please select a clothing image first.");
@@ -169,24 +260,19 @@ function App() {
 
       const response = await fetch(`${API}/analyze-clothing`, {
         method: "POST",
-        body: formData,
+        body: formData
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Clothing analysis failed.");
-      }
-
+      const data = await readResponse(response);
       const result = data.analysis || data;
 
       setAnalysis(result);
-      setCategory(result.category || "Other");
-      setColor(result.color || "Other");
-      setFabric(result.fabric || "Unknown");
-      setPattern(result.pattern || "Unknown");
+      setCategory(result.category || "Unknown");
+      setColor(result.color || "Unknown");
 
-      setMessage("Clothing image analyzed successfully.");
+      setMessage(
+        "Image analyzed. Please review the predicted category and colour before saving."
+      );
     } catch (err) {
       setError(err.message || "Could not analyze the image.");
     } finally {
@@ -194,7 +280,10 @@ function App() {
     }
   }
 
-  // Save analyzed clothing to the closet
+  // ------------------------------------------
+  // SAVE TO CLOSET
+  // ------------------------------------------
+
   async function saveToCloset() {
     if (!preview || !analysis) {
       setError("Please analyze an image before saving.");
@@ -209,32 +298,31 @@ function App() {
       const response = await fetch(`${API}/clothing-items`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           category,
           color,
-          fabric,
-          pattern,
+          fabric: "Unknown",
+          pattern: "Unknown",
           confidence: analysis.confidence ?? null,
-          image_path: preview,
-        }),
+          image_path: preview
+        })
       });
 
-      const data = await response.json();
+      await readResponse(response);
 
-      if (!response.ok) {
-        throw new Error(data.detail || "Could not save clothing item.");
-      }
-
-      setMessage("Clothing item saved to your Digital Closet!");
+      setMessage("Clothing item saved to your Digital Closet.");
 
       setSelectedFile(null);
       setPreview("");
       setAnalysis(null);
 
       const fileInput = document.getElementById("clothing-upload");
-      if (fileInput) fileInput.value = "";
+
+      if (fileInput) {
+        fileInput.value = "";
+      }
 
       await loadCloset();
     } catch (err) {
@@ -244,43 +332,46 @@ function App() {
     }
   }
 
-  // Start editing an item
+  // ------------------------------------------
+  // EDIT ITEM
+  // ------------------------------------------
+
   function startEditing(item) {
     setEditingId(item.id);
-    setEditCategory(item.category || "Other");
-    setEditColor(item.color || "Other");
+    setEditCategory(item.category || "Unknown");
+    setEditColor(item.color || "Unknown");
     setEditFabric(item.fabric || "Unknown");
     setEditPattern(item.pattern || "Unknown");
+
     setError("");
     setMessage("");
   }
 
-  // Save edited item
   async function saveEdit(item) {
+    setEditLoading(true);
     setError("");
     setMessage("");
 
     try {
-      const response = await fetch(`${API}/clothing-items/${item.id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          category: editCategory,
-          color: editColor,
-          fabric: editFabric,
-          pattern: editPattern,
-          confidence: item.confidence ?? null,
-          image_path: item.image_path || null,
-        }),
-      });
+      const response = await fetch(
+        `${API}/clothing-items/${item.id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            category: editCategory,
+            color: editColor,
+            fabric: editFabric,
+            pattern: editPattern,
+            confidence: item.confidence ?? null,
+            image_path: item.image_path || null
+          })
+        }
+      );
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Could not update item.");
-      }
+      await readResponse(response);
 
       setEditingId(null);
       setMessage("Closet item updated successfully.");
@@ -288,48 +379,53 @@ function App() {
       await loadCloset();
     } catch (err) {
       setError(err.message || "Could not update item.");
+    } finally {
+      setEditLoading(false);
     }
   }
 
-  // Delete an item
+  // ------------------------------------------
+  // DELETE ITEM
+  // ------------------------------------------
+
   async function deleteItem(item) {
-    if (!window.confirm("Are you sure you want to delete this closet item?")) {
-      return;
-    }
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this closet item?"
+    );
+
+    if (!confirmed) return;
 
     setError("");
     setMessage("");
 
     try {
-      const response = await fetch(`${API}/clothing-items/${item.id}`, {
-        method: "DELETE",
-      });
+      const response = await fetch(
+        `${API}/clothing-items/${item.id}`,
+        { method: "DELETE" }
+      );
 
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.detail || "Could not delete item.");
-      }
+      await readResponse(response);
 
-      setCloset((items) =>
-        items.filter((entry) => entry.id !== item.id)
+      setCloset(current =>
+        current.filter(entry => entry.id !== item.id)
       );
 
       setMessage("Item deleted from your closet.");
 
-      setRecommendation((current) => {
+      setRecommendation(current => {
         if (!current) return current;
 
         return {
           ...current,
           outfit: (current.outfit || []).filter(
-            (entry) => entry.id !== item.id
+            entry => entry.id !== item.id
           ),
-          outfits: (current.outfits || []).map((outfit) => ({
+          outfits: (current.outfits || []).map(outfit => ({
             ...outfit,
             items: (outfit.items || []).filter(
-              (entry) => entry.id !== item.id
-            ),
-          })),
+              entry => entry.id !== item.id
+            )
+          }))
         };
       });
     } catch (err) {
@@ -337,10 +433,65 @@ function App() {
     }
   }
 
-  // Generate outfit recommendations
+  // ------------------------------------------
+  // OUTFIT RECOMMENDATIONS
+  // ------------------------------------------
+
   async function getOutfitRecommendation(nextVariation = 0) {
-    if (!occasion.trim()) {
-      setRecommendationError("Please enter an occasion.");
+    const finalOccasion =
+      occasion === "other"
+        ? customOccasion.trim()
+        : occasion;
+
+    if (!destination.trim()) {
+      setRecommendationError("Please enter your destination.");
+      return;
+    }
+
+    if (!finalOccasion) {
+      setRecommendationError("Please select or enter an occasion.");
+      return;
+    }
+
+    if (!weather || !mood || !style) {
+      setRecommendationError(
+        "Please select weather, mood, and personal style."
+      );
+      return;
+    }
+
+    if (closetLoading) {
+      setRecommendationError(
+        "Please wait while your Digital Closet loads."
+      );
+      return;
+    }
+
+    if (closetError) {
+      setRecommendationError(
+        "Your closet could not be loaded. Refresh your closet first."
+      );
+      return;
+    }
+
+    if (closet.length === 0) {
+      setRecommendationError(
+        "Your Digital Closet is empty. Add clothing items first."
+      );
+      return;
+    }
+
+    const temperatureNumber = Number(temperature);
+
+    if (
+      temperature === "" ||
+      !Number.isFinite(temperatureNumber) ||
+      temperatureNumber < -50 ||
+      temperatureNumber > 70
+    ) {
+      setRecommendationError(
+        "Enter a temperature between -50°C and 70°C."
+      );
       return;
     }
 
@@ -350,40 +501,55 @@ function App() {
     setVariation(nextVariation);
 
     try {
+      const params = new URLSearchParams({
+        destination: destination.trim(),
+        occasion: finalOccasion,
+        weather,
+        temperature: String(temperatureNumber),
+        mood,
+        style,
+        variation: String(nextVariation)
+      });
+
       const response = await fetch(
-        `${API}/recommend-outfit?occasion=${encodeURIComponent(
-          occasion.trim()
-        )}&variation=${nextVariation}`
+        `${API}/recommend-outfit?${params.toString()}`
       );
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.detail || "Could not generate an outfit recommendation."
-        );
-      }
+      const data = await readResponse(response);
 
       setRecommendation(data);
+
+      if (
+        !Array.isArray(data.outfits) &&
+        !Array.isArray(data.outfit)
+      ) {
+        setRecommendationError(
+          "The recommendation API returned an unexpected response."
+        );
+      }
     } catch (err) {
       setRecommendationError(
-        err.message || "Could not connect to the recommendation API."
+        err.message ||
+        "Could not connect to the recommendation API."
       );
     } finally {
       setRecommendationLoading(false);
     }
   }
 
-  // Search and filter closet items
+  // ------------------------------------------
+  // FILTER CLOSET
+  // ------------------------------------------
+
   const filteredCloset = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return closet.filter((item) => {
+    return closet.filter(item => {
       const searchableText = [
         item.category,
         item.color,
         item.fabric,
-        item.pattern,
+        item.pattern
       ]
         .filter(Boolean)
         .join(" ")
@@ -393,10 +559,12 @@ function App() {
         !query || searchableText.includes(query);
 
       const matchesCategory =
-        categoryFilter === "All" || item.category === categoryFilter;
+        categoryFilter === "All" ||
+        item.category === categoryFilter;
 
       const matchesColor =
-        colorFilter === "All" || item.color === colorFilter;
+        colorFilter === "All" ||
+        item.color === colorFilter;
 
       const matchesFabric =
         fabricFilter === "All" ||
@@ -420,30 +588,39 @@ function App() {
     categoryFilter,
     colorFilter,
     fabricFilter,
-    patternFilter,
+    patternFilter
   ]);
 
-  // Handle different recommendation response formats
   const recommendedOutfits = Array.isArray(recommendation?.outfits)
     ? recommendation.outfits
     : Array.isArray(recommendation?.outfit) &&
-        recommendation.outfit.length > 0
-      ? [{ outfit_number: 1, items: recommendation.outfit }]
+      recommendation.outfit.length > 0
+      ? [{
+          outfit_number: 1,
+          items: recommendation.outfit
+        }]
       : [];
+
+  // ------------------------------------------
+  // USER INTERFACE
+  // ------------------------------------------
 
   return (
     <main className="app-container">
 
-      {/* Header */}
       <header className="app-header">
-        <p className="eyebrow">YOUR PERSONAL FASHION COMPANION</p>
+        <p className="eyebrow">
+          YOUR PERSONAL FASHION COMPANION
+        </p>
+
         <h1>My Digital Closet</h1>
+
         <p>
           Upload, organize, and rediscover your wardrobe with AI.
+          Get outfit suggestions for wherever you are going.
         </p>
       </header>
 
-      {/* General messages */}
       {error && (
         <div className="status-message error-message" role="alert">
           {error}
@@ -456,11 +633,14 @@ function App() {
         </div>
       )}
 
-      {/* Upload section */}
+      {/* IMAGE UPLOAD */}
+
       <section className="upload-section">
         <h2>Add Clothing to Your Closet</h2>
+
         <p>
-          Analyze an image, review its details, and save it to your wardrobe.
+          Upload an image and let AI predict its category and colour.
+          Review the result before saving it.
         </p>
 
         <label className="upload-label" htmlFor="clothing-upload">
@@ -483,97 +663,91 @@ function App() {
                 alt="Selected clothing"
                 className="preview-image"
               />
-              <p className="muted-text">Selected image</p>
+
+              <p className="muted-text">
+                Selected image
+              </p>
             </div>
 
             <div className="analysis-panel">
-              <h3>Clothing Analysis</h3>
+              <h3>AI Clothing Prediction</h3>
 
               {!analysis ? (
-                <>
-                  <p>Let AI predict the clothing category and color.</p>
-
-                  <button
-                    className="primary-button"
-                    onClick={analyzeClothing}
-                    disabled={loading}
-                  >
-                    {loading ? "Analyzing..." : "Analyze Image"}
-                  </button>
-                </>
+                <button
+                  className="primary-button"
+                  onClick={analyzeClothing}
+                  disabled={loading}
+                >
+                  {loading ? "Analyzing..." : "Analyze Image"}
+                </button>
               ) : (
                 <>
-                  <p className="muted-text">
-                    AI prediction: {analysis.category || "Not detected"} ·{" "}
-                    {analysis.color || "Unknown"}
-                  </p>
-
-                  <div className="form-field">
-                    <label htmlFor="correct-category">Category</label>
-                    <select
-                      id="correct-category"
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                    >
-                      {CATEGORIES.map((value) => (
-                        <option key={value} value={value}>
-                          {value}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="correct-color">Color</label>
-                    <select
-                      id="correct-color"
-                      value={color}
-                      onChange={(e) => setColor(e.target.value)}
-                    >
-                      {COLORS.map((value) => (
-                        <option key={value} value={value}>
-                          {value}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="correct-fabric">Fabric</label>
-                    <select
-                      id="correct-fabric"
-                      value={fabric}
-                      onChange={(e) => setFabric(e.target.value)}
-                    >
-                      {FABRICS.map((value) => (
-                        <option key={value} value={value}>
-                          {value}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="correct-pattern">Pattern</label>
-                    <select
-                      id="correct-pattern"
-                      value={pattern}
-                      onChange={(e) => setPattern(e.target.value)}
-                    >
-                      {PATTERNS.map((value) => (
-                        <option key={value} value={value}>
-                          {value}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <h3>
+                    Predicted Category: {analysis.category || "Unknown"}
+                  </h3>
 
                   {analysis.confidence != null && (
                     <p className="muted-text">
-                      Model confidence:{" "}
+                      Category similarity score:{" "}
                       {Number(analysis.confidence).toFixed(2)}%
                     </p>
                   )}
+
+                  {analysis.color_confidence != null && (
+                    <p className="muted-text">
+                      Colour estimate clarity:{" "}
+                      {Number(analysis.color_confidence).toFixed(2)}%
+                    </p>
+                  )}
+
+                  {Array.isArray(analysis.alternatives) &&
+                    analysis.alternatives.length > 0 && (
+                      <div className="muted-text">
+                        <strong>Other possible categories:</strong>
+
+                        {analysis.alternatives.map((entry, index) => (
+                          <p key={`${entry.category}-${index}`}>
+                            {entry.category} — {entry.score}%
+                          </p>
+                        ))}
+                      </div>
+                    )}
+
+                  <div className="form-field">
+                    <label htmlFor="correct-category">
+                      Review Category
+                    </label>
+
+                    <select
+                      id="correct-category"
+                      value={category}
+                      onChange={e => setCategory(e.target.value)}
+                    >
+                      {CATEGORIES.map(value => (
+                        <option key={value} value={value}>
+                          {value}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="form-field">
+                    <label htmlFor="correct-color">
+                      Review Colour
+                    </label>
+
+                    <select
+                      id="correct-color"
+                      value={color}
+                      onChange={e => setColor(e.target.value)}
+                    >
+                      {COLORS.map(value => (
+                        <option key={value} value={value}>
+                          {value}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
                   <button
                     className="primary-button"
@@ -589,44 +763,180 @@ function App() {
         )}
       </section>
 
-      {/* Outfit recommendation section */}
+      {/* OUTFIT RECOMMENDATIONS */}
+
       <section className="recommendation-section">
+
         <div className="section-heading">
           <div>
             <p className="eyebrow">STYLE IT WITH AI</p>
+
             <h2>Outfit Recommendations</h2>
+
             <p>
-              Get outfit ideas using clothes saved in your Digital Closet.
+              Tell OTD about your plans. It will create outfit
+              combinations using clothes saved in your Digital Closet.
             </p>
           </div>
         </div>
 
-        <div className="recommendation-controls">
+        <div className="recommendation-form">
+
           <div className="form-field">
-            <label htmlFor="occasion">Where are you going?</label>
+            <label htmlFor="destination">
+              1. Where are you going?
+            </label>
+
             <input
-              id="occasion"
+              id="destination"
               type="text"
-              value={occasion}
-              onChange={(e) => setOccasion(e.target.value)}
-              placeholder="Example: Office Wear, College, Party..."
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  getOutfitRecommendation(0);
-                }
-              }}
+              list="destination-suggestions"
+              value={destination}
+              onChange={e => setDestination(e.target.value)}
+              placeholder="Example: Beach, College, Restaurant..."
             />
+
+            <datalist id="destination-suggestions">
+              {DESTINATIONS.map(place => (
+                <option key={place} value={place} />
+              ))}
+            </datalist>
+
+            <small>
+              Choose a suggestion or type any destination.
+            </small>
+          </div>
+
+          <div className="preference-grid">
+
+            <div className="form-field">
+              <label htmlFor="occasion">
+                2. What is the occasion?
+              </label>
+
+              <select
+                id="occasion"
+                value={occasion}
+                onChange={e => setOccasion(e.target.value)}
+              >
+                <option value="">Select an occasion</option>
+
+                {OCCASIONS.map(value => (
+                  <option key={value} value={value}>
+                    {value.replace(/\b\w/g, letter =>
+                      letter.toUpperCase()
+                    )}
+                  </option>
+                ))}
+
+                <option value="other">Other / Custom Occasion</option>
+              </select>
+            </div>
+
+            {occasion === "other" && (
+              <div className="form-field">
+                <label htmlFor="custom-occasion">
+                  Enter Your Occasion
+                </label>
+
+                <input
+                  id="custom-occasion"
+                  type="text"
+                  value={customOccasion}
+                  onChange={e => setCustomOccasion(e.target.value)}
+                  placeholder="Example: Farewell, graduation..."
+                />
+              </div>
+            )}
+
+            <div className="form-field">
+              <label htmlFor="weather">
+                3. What is the weather?
+              </label>
+
+              <select
+                id="weather"
+                value={weather}
+                onChange={e => setWeather(e.target.value)}
+              >
+                {WEATHER_OPTIONS.map(value => (
+                  <option key={value} value={value}>
+                    {value.charAt(0).toUpperCase() + value.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="temperature">
+                4. Temperature (°C)
+              </label>
+
+              <input
+                id="temperature"
+                type="number"
+                min="-50"
+                max="70"
+                value={temperature}
+                onChange={e => setTemperature(e.target.value)}
+                placeholder="Example: 28"
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="mood">
+                5. How do you want to feel?
+              </label>
+
+              <select
+                id="mood"
+                value={mood}
+                onChange={e => setMood(e.target.value)}
+              >
+                {MOODS.map(value => (
+                  <option key={value} value={value}>
+                    {value.charAt(0).toUpperCase() + value.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="style">
+                6. Choose your personal style
+              </label>
+
+              <select
+                id="style"
+                value={style}
+                onChange={e => setStyle(e.target.value)}
+              >
+                {STYLES.map(value => (
+                  <option key={value} value={value}>
+                    {value.replace(/\b\w/g, letter =>
+                      letter.toUpperCase()
+                    )}
+                  </option>
+                ))}
+              </select>
+            </div>
+
           </div>
 
           <button
-            className="primary-button"
+            className="primary-button generate-button"
             onClick={() => getOutfitRecommendation(0)}
             disabled={recommendationLoading}
           >
             {recommendationLoading
-              ? "Creating your outfit..."
-              : "Get Outfit Recommendation"}
+              ? "Creating Your Outfit..."
+              : "✨ Generate My Outfit"}
           </button>
+
+          <p className="recommendation-hint">
+            Recommendations are based on your saved clothes,
+            occasion, destination, weather, mood, and style.
+          </p>
         </div>
 
         {recommendationError && (
@@ -636,14 +946,29 @@ function App() {
         )}
 
         {recommendationLoading && (
-          <p className="muted-text">
-            Looking through your closet...
+          <p className="muted-text loading-text">
+            Looking through your Digital Closet and creating outfit ideas...
           </p>
         )}
 
         {recommendation && !recommendationLoading && (
           <div className="recommendation-result">
-            <h3>Your {recommendation.occasion || occasion} outfit</h3>
+
+            <h3>
+              Your Outfit for {recommendation.destination || destination}
+            </h3>
+
+            <p className="recommendation-details">
+              Occasion: {recommendation.occasion || occasion}
+              {" | "}
+              Weather: {recommendation.weather || weather}
+              {" | "}
+              Temperature: {recommendation.temperature ?? temperature}°C
+              {" | "}
+              Mood: {recommendation.mood || mood}
+              {" | "}
+              Style: {recommendation.style || style}
+            </p>
 
             {recommendation.message && (
               <p className="recommendation-message">
@@ -658,9 +983,17 @@ function App() {
                     className="outfit-option"
                     key={outfit.outfit_number || outfitIndex}
                   >
-                    <h3>
-                      Outfit {outfit.outfit_number || outfitIndex + 1}
-                    </h3>
+                    <div className="outfit-heading">
+                      <h3>
+                        Outfit {outfit.outfit_number || outfitIndex + 1}
+                      </h3>
+
+                      {outfit.match_score != null && (
+                        <span className="match-score">
+                          {outfit.match_score}% Match
+                        </span>
+                      )}
+                    </div>
 
                     <div className="recommendation-grid">
                       {(outfit.items || []).map((item, index) => (
@@ -671,11 +1004,9 @@ function App() {
                           {item.image_path ? (
                             <img
                               src={getImageUrl(item.image_path)}
-                              alt={`${item.color || ""} ${
-                                item.category || "Clothing item"
-                              }`}
+                              alt={`${item.color || ""} ${item.category || "Clothing item"}`}
                               className="recommendation-image"
-                              onError={(e) => {
+                              onError={e => {
                                 e.currentTarget.style.display = "none";
                               }}
                             />
@@ -687,9 +1018,18 @@ function App() {
 
                           <div className="recommendation-card-content">
                             <h4>{item.category || "Clothing item"}</h4>
-                            <p>Color: {item.color || "Unknown"}</p>
-                            {item.fabric && <p>Fabric: {item.fabric}</p>}
-                            {item.pattern && <p>Pattern: {item.pattern}</p>}
+
+                            <p>
+                              Color: {item.color || "Unknown"}
+                            </p>
+
+                            {item.fabric && (
+                              <p>Fabric: {item.fabric}</p>
+                            )}
+
+                            {item.pattern && (
+                              <p>Pattern: {item.pattern}</p>
+                            )}
                           </div>
                         </article>
                       ))}
@@ -704,16 +1044,17 @@ function App() {
                   }
                   disabled={recommendationLoading}
                 >
-                  {recommendationLoading
-                    ? "Generating..."
-                    : "Generate Another Outfit"}
+                  Generate Another Outfit
                 </button>
               </>
             ) : (
               <div className="empty-closet">
-                <h3>No outfit items were returned</h3>
+                <h3>No complete outfit combinations found</h3>
+
                 <p>
-                  Add more clothing items to your closet and try again.
+                  Add a dress or add both a top and a bottom to your
+                  Digital Closet. OTD cannot recommend clothes that
+                  are not saved in your wardrobe.
                 </p>
               </div>
             )}
@@ -721,35 +1062,47 @@ function App() {
         )}
       </section>
 
-      {/* Digital Closet section */}
+      {/* DIGITAL CLOSET */}
+
       <section className="closet-section">
+
         <div className="section-heading">
           <div>
             <h2>My Wardrobe</h2>
+
             <p>
               {closet.length} saved item
               {closet.length !== 1 ? "s" : ""}
             </p>
           </div>
+
+          <button
+            className="secondary-button"
+            onClick={loadCloset}
+            disabled={closetLoading}
+          >
+            {closetLoading ? "Refreshing..." : "Refresh Closet"}
+          </button>
         </div>
 
-        {/* Search and filters */}
         <div className="closet-controls">
+
           <input
             type="search"
-            placeholder="Search category, color, fabric or pattern..."
+            placeholder="Search category, colour, fabric..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={e => setSearch(e.target.value)}
             aria-label="Search closet"
           />
 
           <select
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
+            onChange={e => setCategoryFilter(e.target.value)}
             aria-label="Filter by category"
           >
             <option value="All">All categories</option>
-            {CATEGORIES.map((value) => (
+
+            {CATEGORIES.map(value => (
               <option key={value} value={value}>
                 {value}
               </option>
@@ -758,11 +1111,12 @@ function App() {
 
           <select
             value={colorFilter}
-            onChange={(e) => setColorFilter(e.target.value)}
-            aria-label="Filter by color"
+            onChange={e => setColorFilter(e.target.value)}
+            aria-label="Filter by colour"
           >
-            <option value="All">All colors</option>
-            {COLORS.map((value) => (
+            <option value="All">All colours</option>
+
+            {COLORS.map(value => (
               <option key={value} value={value}>
                 {value}
               </option>
@@ -771,11 +1125,12 @@ function App() {
 
           <select
             value={fabricFilter}
-            onChange={(e) => setFabricFilter(e.target.value)}
+            onChange={e => setFabricFilter(e.target.value)}
             aria-label="Filter by fabric"
           >
             <option value="All">All fabrics</option>
-            {FABRICS.map((value) => (
+
+            {FABRICS.map(value => (
               <option key={value} value={value}>
                 {value}
               </option>
@@ -784,20 +1139,37 @@ function App() {
 
           <select
             value={patternFilter}
-            onChange={(e) => setPatternFilter(e.target.value)}
+            onChange={e => setPatternFilter(e.target.value)}
             aria-label="Filter by pattern"
           >
             <option value="All">All patterns</option>
-            {PATTERNS.map((value) => (
+
+            {PATTERNS.map(value => (
               <option key={value} value={value}>
                 {value}
               </option>
             ))}
           </select>
+
         </div>
 
-        {/* Closet items */}
-        {filteredCloset.length === 0 ? (
+        {closetLoading ? (
+          <div className="empty-closet">
+            <h3>Loading your wardrobe...</h3>
+          </div>
+        ) : closetError ? (
+          <div className="empty-closet">
+            <h3>Could not load your wardrobe</h3>
+            <p>{closetError}</p>
+
+            <button
+              className="primary-button"
+              onClick={loadCloset}
+            >
+              Try Again
+            </button>
+          </div>
+        ) : filteredCloset.length === 0 ? (
           <div className="empty-closet">
             <h3>
               {closet.length === 0
@@ -813,14 +1185,16 @@ function App() {
           </div>
         ) : (
           <div className="closet-grid">
-            {filteredCloset.map((item) => (
+
+            {filteredCloset.map(item => (
               <article className="closet-card" key={item.id}>
+
                 {item.image_path ? (
                   <img
                     src={getImageUrl(item.image_path)}
                     alt={`${item.color || ""} ${item.category || "Clothing"}`}
                     className="closet-image"
-                    onError={(e) => {
+                    onError={e => {
                       e.currentTarget.style.display = "none";
                     }}
                   />
@@ -831,17 +1205,17 @@ function App() {
                 )}
 
                 <div className="closet-card-content">
+
                   {editingId === item.id ? (
                     <>
                       <div className="form-field">
                         <label>Category</label>
+
                         <select
                           value={editCategory}
-                          onChange={(e) =>
-                            setEditCategory(e.target.value)
-                          }
+                          onChange={e => setEditCategory(e.target.value)}
                         >
-                          {CATEGORIES.map((value) => (
+                          {CATEGORIES.map(value => (
                             <option key={value} value={value}>
                               {value}
                             </option>
@@ -850,14 +1224,13 @@ function App() {
                       </div>
 
                       <div className="form-field">
-                        <label>Color</label>
+                        <label>Colour</label>
+
                         <select
                           value={editColor}
-                          onChange={(e) =>
-                            setEditColor(e.target.value)
-                          }
+                          onChange={e => setEditColor(e.target.value)}
                         >
-                          {COLORS.map((value) => (
+                          {COLORS.map(value => (
                             <option key={value} value={value}>
                               {value}
                             </option>
@@ -867,13 +1240,12 @@ function App() {
 
                       <div className="form-field">
                         <label>Fabric</label>
+
                         <select
                           value={editFabric}
-                          onChange={(e) =>
-                            setEditFabric(e.target.value)
-                          }
+                          onChange={e => setEditFabric(e.target.value)}
                         >
-                          {FABRICS.map((value) => (
+                          {FABRICS.map(value => (
                             <option key={value} value={value}>
                               {value}
                             </option>
@@ -883,13 +1255,12 @@ function App() {
 
                       <div className="form-field">
                         <label>Pattern</label>
+
                         <select
                           value={editPattern}
-                          onChange={(e) =>
-                            setEditPattern(e.target.value)
-                          }
+                          onChange={e => setEditPattern(e.target.value)}
                         >
-                          {PATTERNS.map((value) => (
+                          {PATTERNS.map(value => (
                             <option key={value} value={value}>
                               {value}
                             </option>
@@ -901,13 +1272,15 @@ function App() {
                         <button
                           className="primary-button"
                           onClick={() => saveEdit(item)}
+                          disabled={editLoading}
                         >
-                          Save Changes
+                          {editLoading ? "Saving..." : "Save Changes"}
                         </button>
 
                         <button
                           className="secondary-button"
                           onClick={() => setEditingId(null)}
+                          disabled={editLoading}
                         >
                           Cancel
                         </button>
@@ -916,13 +1289,20 @@ function App() {
                   ) : (
                     <>
                       <h3>{item.category || "Uncategorized"}</h3>
-                      <p>Color: {item.color || "Unknown"}</p>
-                      <p>Fabric: {item.fabric || "Not specified"}</p>
-                      <p>Pattern: {item.pattern || "Not specified"}</p>
+
+                      <p>Colour: {item.color || "Unknown"}</p>
+
+                      {item.fabric && (
+                        <p>Fabric: {item.fabric}</p>
+                      )}
+
+                      {item.pattern && (
+                        <p>Pattern: {item.pattern}</p>
+                      )}
 
                       {item.confidence != null && (
                         <p className="muted-text">
-                          AI confidence:{" "}
+                          Category similarity score:{" "}
                           {Number(item.confidence).toFixed(2)}%
                         </p>
                       )}
@@ -944,9 +1324,11 @@ function App() {
                       </div>
                     </>
                   )}
+
                 </div>
               </article>
             ))}
+
           </div>
         )}
       </section>

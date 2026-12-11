@@ -1,13 +1,14 @@
-
 import base64
-import uuid
 import itertools
-import re
+import threading
+import uuid
+
+from collections import Counter
+from colorsys import rgb_to_hsv
 from io import BytesIO
 from pathlib import Path
 from typing import Optional
 
-import numpy as np
 from PIL import Image, ImageOps
 
 from fastapi import (
@@ -17,12 +18,12 @@ from fastapi import (
     Depends,
     HTTPException
 )
+
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-
 from transformers import pipeline
 
 import models
@@ -30,13 +31,13 @@ from database import engine, get_db
 
 
 # ==================================================
-# APPLICATION SETUP
+# FASTAPI SETUP
 # ==================================================
 
 app = FastAPI(
     title="OTD Digital Closet API",
     description="AI-powered personal digital wardrobe",
-    version="2.0"
+    version="5.0"
 )
 
 app.add_middleware(
@@ -50,7 +51,6 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
-# Create database tables without deleting existing data.
 models.Base.metadata.create_all(bind=engine)
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -65,13 +65,14 @@ app.mount(
 
 
 # ==================================================
-# AI MODEL SETUP
+# AI MODEL
 # ==================================================
 
-MODEL_NAME = "wargoninnovation/wargon-clothing-classifier"
+MODEL_NAME = "openai/clip-vit-base-patch32"
 
 classifier = None
 model_error = None
+model_lock = threading.Lock()
 
 
 def load_classifier():
@@ -80,231 +81,307 @@ def load_classifier():
     if classifier is not None:
         return classifier
 
-    if model_error is not None:
-        raise RuntimeError(model_error)
+    with model_lock:
+        if classifier is not None:
+            return classifier
 
-    try:
-        print("\nLoading clothing classification model...")
+        if model_error:
+            raise RuntimeError(model_error)
 
-        classifier = pipeline(
-            "image-classification",
-            model=MODEL_NAME
-        )
+        try:
+            print("Loading OTD CLIP model...")
 
-        print("\n========== AI MODEL LABELS ==========")
-        print(classifier.model.config.id2label)
-        print("=====================================\n")
+            classifier = pipeline(
+                "zero-shot-image-classification",
+                model=MODEL_NAME
+            )
 
-        print("Clothing AI model loaded successfully.")
+            print("OTD CLIP model loaded.")
+            return classifier
 
-        return classifier
-
-    except Exception as error:
-        model_error = str(error)
-
-        raise RuntimeError(
-            "Could not load the clothing AI model: " + str(error)
-        )
+        except Exception as error:
+            model_error = str(error)
+            raise RuntimeError(
+                "Could not load the CLIP model: " + str(error)
+            )
 
 
 # ==================================================
-# CATEGORY DETECTION AND LABEL HANDLING
+# CLOTHING CATEGORIES
 # ==================================================
 
-CATEGORY_MAPPING = {
-    "t shirt": "T-Shirt",
-    "tshirt": "T-Shirt",
-    "tee shirt": "T-Shirt",
-    "trouser": "Trousers",
-    "trousers": "Trousers",
-    "jean": "Jeans",
-    "jeans": "Jeans",
-    "sneaker": "Sneakers",
-    "sneakers": "Sneakers",
-    "footwear": "Shoes",
-    "shoe": "Shoes",
-    "shoes": "Shoes",
-    "handbag": "Bag",
-    "purse": "Bag",
-    "coat": "Coat",
-    "jacket": "Jacket",
-    "shirt": "Shirt",
-    "dress": "Dress",
-    "skirt": "Skirt",
-    "blouse": "Blouse",
-    "sweater": "Sweater",
-    "hoodie": "Hoodie",
-    "shorts": "Shorts",
-    "legging": "Leggings",
-    "leggings": "Leggings"
+
+CATEGORY_DESCRIPTIONS = {
+    # Indian ethnic wear
+    "Kurta": "a straight cut Indian kurta tunic, usually worn with pants",
+    "Kurti": "a short Indian women's kurti top ending around the hips or thighs",
+    "Saree": "an Indian saree, a long fabric draped around the body with a blouse",
+    "Lehenga": "an Indian lehenga, a flared embroidered long skirt with a matching blouse",
+    "Salwar Suit": "an Indian salwar kameez outfit with a tunic and loose trousers",
+    "Anarkali Dress": "an Indian Anarkali dress with a fitted upper body and flared skirt",
+    "Ethnic Wear": "traditional Indian clothing that is not a saree or lehenga",
+
+    # Dresses
+    "Gown": "a floor length formal evening gown",
+    "Bodycon Dress": "a tight fitted dress that closely follows the body's shape",
+    "Party Dress": "a fashionable cocktail dress designed for parties",
+    "Maxi Dress": "a long flowing dress reaching the ankles",
+    "Midi Dress": "a dress with a hemline between the knees and ankles",
+    "Mini Dress": "a short dress ending above the knees",
+    "Jumpsuit": "a one piece garment with a connected top and trousers",
+    "Dress": "a one piece garment with a connected bodice and skirt",
+
+    # Tops
+    "Shirt": "a collared shirt with a front button opening",
+    "T-Shirt": "a casual jersey knit tee with a simple round or V neckline",
+    "Blouse": "a women's blouse, a separate upper body garment with a tailored shape",
+    "Top": "a separate upper body fashion garment that is not a shirt or t shirt",
+    "Crop Top": "a short top that ends above the waist",
+    "Tank Top": "a sleeveless top with shoulder straps",
+
+    # Bottom wear
+    "Jeans": "denim trousers with characteristic denim fabric and pockets",
+    "Trousers": "formal or casual full length pants made from woven fabric",
+    "Palazzo Pants": "very wide leg loose flowing trousers",
+    "Leggings": "tight stretch fabric pants fitted closely to the legs",
+    "Shorts": "short pants ending above the knees",
+    "Skirt": "a separate lower body garment hanging from the waist",
+
+    # Outerwear
+    "Hoodie": "a sweatshirt with an attached hood",
+    "Sweater": "a knitted pullover sweater",
+    "Cardigan": "an open front knitted cardigan",
+    "Jacket": "a short outerwear jacket with sleeves",
+    "Blazer": "a structured formal jacket with lapels",
+    "Coat": "a long heavy outerwear coat",
+    "Track Pants": "loose athletic sports trousers",
+
+    # Footwear
+    "Shoes": "a pair of conventional closed footwear",
+    "Sneakers": "a pair of athletic or casual lace up sports shoes",
+    "Sandals": "open footwear with straps and exposed toes",
+    "Heels": "women's footwear with elevated heels",
+    "Boots": "ankle height or knee height footwear covering the feet",
+    "Slippers": "simple casual slip on footwear",
+
+    # Accessories
+    "Bag": "a bag carried by hand or over the shoulder",
+    "Handbag": "a structured women's fashion handbag",
+    "Scarf": "a fabric scarf worn around the neck",
+    "Watch": "a wristwatch worn on the wrist",
+    "Belt": "a belt worn around the waist",
+    "Cap": "a head covering cap with a brim",
+    "Socks": "fabric socks worn on the feet",
+    "Dupatta": "a long Indian dupatta scarf worn with ethnic clothing",
+
+    "Unknown": "an unidentifiable clothing or fashion accessory item"
 }
 
 
-def format_category(label, model=None):
-    """
-    Converts model labels into readable clothing categories.
-
-    It does not assume that LABEL_13 means Shirt.
-    If a model returns an unknown numeric label, we report
-    Unknown rather than inventing a category.
-    """
-
-    original_label = str(label).strip()
-
-    if model is not None:
-        id2label = getattr(
-            model.model.config,
-            "id2label",
-            {}
-        )
-
-        match = re.fullmatch(
-            r"LABEL[_ -]?(\d+)",
-            original_label,
-            flags=re.IGNORECASE
-        )
-
-        if match:
-            label_index = int(match.group(1))
-
-            mapped_label = (
-                id2label.get(label_index)
-                or id2label.get(str(label_index))
-            )
-
-            if mapped_label:
-                original_label = str(mapped_label).strip()
-
-    normalized = original_label.replace("_", " ").strip()
-
-    if re.fullmatch(
-        r"LABEL[_ -]?\d+",
-        normalized,
-        flags=re.IGNORECASE
-    ):
-        return "Unknown"
-
-    normalized_key = normalized.lower()
-
-    if normalized_key in CATEGORY_MAPPING:
-        return CATEGORY_MAPPING[normalized_key]
-
-    return normalized.title()
-
-
 # ==================================================
-# COLOUR DETECTION
+# CATEGORY RECOGNITION
 # ==================================================
 
-COLOR_VALUES = {
+
+def predict_category(image, model):
+    """
+    Multi-prompt CLIP category prediction.
+    Combines predictions from multiple visual descriptions.
+    """
+
+    import numpy as np
+
+    categories = [
+        category
+        for category in CATEGORY_DESCRIPTIONS
+        if category != "Unknown"
+    ]
+
+    descriptions = [
+        CATEGORY_DESCRIPTIONS[category]
+        for category in categories
+    ]
+
+    templates = [
+        "A clear photograph of {}.",
+        "A fashion catalog image showing {}.",
+        "A person wearing {}."
+    ]
+
+    # Collect predictions from multiple prompts
+    all_scores = []
+
+    for template in templates:
+        results = model(
+            image,
+            candidate_labels=descriptions,
+            hypothesis_template=template,
+            multi_label=False
+        )
+
+        score_map = {
+            result["label"]: float(result["score"])
+            for result in results
+        }
+
+        all_scores.append(score_map)
+
+    # Average scores across prompts
+    category_scores = {}
+
+    for category, description in zip(categories, descriptions):
+        scores = [
+            result.get(description, 0.0)
+            for result in all_scores
+        ]
+
+        category_scores[category] = float(np.mean(scores))
+
+    # Sort categories by combined score
+    ranked = sorted(
+        category_scores.items(),
+        key=lambda item: item[1],
+        reverse=True
+    )
+
+    if not ranked:
+        return "Unknown", 0.0, []
+
+    best_category, best_score = ranked[0]
+
+    alternatives = [
+        {
+            "category": category,
+            "score": round(score * 100, 2)
+        }
+        for category, score in ranked[1:5]
+    ]
+
+    return (
+        best_category,
+        round(best_score * 100, 2),
+        alternatives
+    )
+
+# ==================================================
+# COLOUR RECOGNITION
+# ==================================================
+
+COLOR_NAMES = {
     "Black": (20, 20, 20),
     "White": (245, 245, 245),
     "Grey": (128, 128, 128),
-    "Red": (220, 35, 45),
-    "Blue": (35, 90, 200),
-    "Navy Blue": (25, 40, 95),
-    "Green": (35, 145, 65),
-    "Olive": (125, 125, 45),
-    "Yellow": (245, 220, 40),
-    "Orange": (245, 135, 35),
+    "Charcoal Grey": (65, 65, 65),
+    "Light Grey": (200, 200, 200),
+    "Red": (210, 30, 30),
+    "Dark Red": (110, 15, 25),
+    "Maroon": (110, 20, 55),
+    "Blue": (35, 90, 190),
+    "Navy Blue": (20, 35, 90),
+    "Sky Blue": (100, 180, 230),
+    "Royal Blue": (45, 65, 190),
+    "Green": (35, 140, 65),
+    "Olive Green": (105, 110, 45),
+    "Dark Green": (20, 75, 40),
+    "Mint Green": (155, 220, 190),
+    "Yellow": (245, 220, 35),
+    "Mustard Yellow": (190, 145, 30),
+    "Orange": (235, 115, 25),
     "Pink": (235, 145, 175),
-    "Purple": (130, 65, 165),
-    "Brown": (120, 75, 45),
+    "Baby Pink": (245, 195, 210),
+    "Hot Pink": (230, 35, 130),
+    "Purple": (125, 55, 165),
+    "Lavender": (190, 165, 220),
+    "Brown": (125, 75, 40),
+    "Dark Brown": (70, 40, 25),
     "Beige": (215, 195, 155),
-    "Cream": (245, 240, 215),
-    "Maroon": (125, 25, 45),
-    "Peach": (245, 180, 150),
-    "Gold": (205, 170, 55),
-    "Silver": (185, 190, 195)
+    "Cream": (240, 230, 205),
+    "Peach": (240, 175, 145),
+    "Gold": (195, 155, 45),
+    "Silver": (185, 185, 190)
 }
 
 
-def detect_color(image):
-    """
-    Estimates the dominant colour from the central region.
-
-    This reduces some background influence, but it is not
-    clothing segmentation. Background pixels can still affect
-    the result if the clothing does not fill the central region.
-    """
-
-    image = image.convert("RGB")
-
-    width, height = image.size
-
-    left = int(width * 0.20)
-    top = int(height * 0.20)
-    right = int(width * 0.80)
-    bottom = int(height * 0.80)
-
-    cropped = image.crop(
-        (left, top, right, bottom)
+def color_distance(first, second):
+    return sum(
+        (int(a) - int(b)) ** 2
+        for a, b in zip(first, second)
     )
 
-    cropped.thumbnail((120, 120))
 
-    pixels = np.asarray(
-        cropped,
-        dtype=np.float32
-    ).reshape(-1, 3)
+
+def predict_color(image, model=None):
+    """
+    Estimate garment colour using dominant colour clustering.
+    Reduces the influence of background, shadows and highlights.
+    """
+
+    import numpy as np
+    from collections import Counter
+
+    # Resize image for faster processing
+    image = image.convert("RGB")
+    image.thumbnail((180, 180))
+
+    pixels = np.array(image).reshape(-1, 3)
 
     if len(pixels) == 0:
-        return "Unknown"
+        return "Unknown", 0.0
 
-    # Quantize colours to reduce the effect of tiny variations.
-    quantized = (
-        np.round(pixels / 16) * 16
+    # Remove extreme shadows and highlights
+    brightness = pixels.mean(axis=1)
+
+    usable = pixels[
+        (brightness > 12) &
+        (brightness < 245)
+    ]
+
+    if len(usable) < 20:
+        usable = pixels
+
+    # Quantize RGB values to reduce noise
+    quantized = (usable // 32) * 32 + 16
+
+    counts = Counter(map(tuple, quantized))
+
+    # Select the most common colour groups
+    dominant = counts.most_common(5)
+
+    best_color = None
+    best_distance = float("inf")
+
+    for rgb, count in dominant:
+        for name, reference in COLOR_NAMES.items():
+            distance = color_distance(rgb, reference)
+
+            # Prefer frequent colour groups
+            adjusted_distance = distance / (
+                1 + count / max(1, len(usable))
+            )
+
+            if adjusted_distance < best_distance:
+                best_distance = adjusted_distance
+                best_color = name
+
+    if best_color is None:
+        return "Unknown", 0.0
+
+    # Heuristic score, not calibrated AI probability
+    confidence = min(
+        90.0,
+        max(40.0, 85.0 - best_distance / 8)
     )
 
-    quantized = np.clip(
-        quantized,
-        0,
-        255
-    )
-
-    # Find the most frequently occurring colour group.
-    groups, counts = np.unique(
-        quantized.astype(np.uint8),
-        axis=0,
-        return_counts=True
-    )
-
-    dominant_pixel = groups[
-        np.argmax(counts)
-    ].astype(np.float32)
-
-    # Compare using weighted RGB distance.
-    # Green and blue differences are weighted slightly more.
-    def color_distance(reference):
-        difference = dominant_pixel - np.array(
-            reference,
-            dtype=np.float32
-        )
-
-        return np.sqrt(
-            0.30 * difference[0] ** 2
-            + 0.59 * difference[1] ** 2
-            + 0.11 * difference[2] ** 2
-        )
-
-    nearest_color = min(
-        COLOR_VALUES,
-        key=lambda name: color_distance(
-            COLOR_VALUES[name]
-        )
-    )
-
-    return nearest_color
+    return best_color, round(confidence, 2)
 
 
 # ==================================================
-# PYDANTIC SCHEMAS
+# REQUEST MODELS
 # ==================================================
 
 class ClothingCreate(BaseModel):
     category: str
     color: str
-
     fabric: Optional[str] = "Unknown"
     pattern: Optional[str] = "Unknown"
     confidence: Optional[float] = None
@@ -314,7 +391,6 @@ class ClothingCreate(BaseModel):
 class ClothingUpdate(BaseModel):
     category: Optional[str] = None
     color: Optional[str] = None
-
     fabric: Optional[str] = None
     pattern: Optional[str] = None
     confidence: Optional[float] = None
@@ -322,8 +398,21 @@ class ClothingUpdate(BaseModel):
 
 
 # ==================================================
-# IMAGE STORAGE
+# IMAGE HANDLING
 # ==================================================
+
+def prepare_image(contents):
+    try:
+        image = Image.open(BytesIO(contents))
+        image = ImageOps.exif_transpose(image)
+        return image.convert("RGB")
+
+    except Exception:
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded file is not a valid image."
+        )
+
 
 def save_uploaded_image(image_data):
     try:
@@ -342,20 +431,13 @@ def save_uploaded_image(image_data):
         )
 
         if len(image_bytes) > 10 * 1024 * 1024:
-            raise ValueError("Image size must be below 10 MB.")
+            raise ValueError("Image must be below 10 MB.")
 
-        image = Image.open(
-            BytesIO(image_bytes)
-        )
-
-        image = ImageOps.exif_transpose(image)
-        image = image.convert("RGB")
+        image = prepare_image(image_bytes)
 
         filename = f"{uuid.uuid4().hex}.jpg"
         filepath = UPLOAD_DIR / filename
 
-        # Save as actual JPEG instead of assigning a .jpg
-        # extension to PNG or WebP bytes.
         image.save(
             filepath,
             format="JPEG",
@@ -365,28 +447,13 @@ def save_uploaded_image(image_data):
 
         return f"/uploads/{filename}"
 
+    except HTTPException:
+        raise
+
     except Exception as error:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid image data: {str(error)}"
-        )
-
-
-def prepare_image(contents):
-    try:
-        image = Image.open(
-            BytesIO(contents)
-        )
-
-        image = ImageOps.exif_transpose(image)
-        image = image.convert("RGB")
-
-        return image
-
-    except Exception:
-        raise HTTPException(
-            status_code=400,
-            detail="The uploaded file is not a valid image."
+            detail=f"Invalid image data: {error}"
         )
 
 
@@ -407,7 +474,7 @@ def serialize_item(item):
 
 
 # ==================================================
-# ROOT AND HEALTH ENDPOINTS
+# ROOT AND HEALTH
 # ==================================================
 
 @app.get("/")
@@ -415,7 +482,7 @@ def home():
     return {
         "status": "success",
         "message": "OTD Digital Closet API is running",
-        "version": "2.0"
+        "version": "5.0"
     }
 
 
@@ -424,6 +491,9 @@ def health():
     return {
         "status": "success",
         "database": "connected",
+        "database_file": str(
+            BASE_DIR / "digital_closet.db"
+        ),
         "ai_model": (
             "loaded" if classifier is not None
             else "not loaded yet"
@@ -433,19 +503,16 @@ def health():
 
 
 # ==================================================
-# AI CLOTHING IMAGE ANALYSIS
+# AI ANALYSIS
 # ==================================================
 
 @app.post("/analyze-clothing")
-async def analyze_clothing(
-    file: UploadFile = File(...)
-):
-
-    allowed_types = [
+async def analyze_clothing(file: UploadFile = File(...)):
+    allowed_types = {
         "image/jpeg",
         "image/png",
         "image/webp"
-    ]
+    }
 
     if file.content_type not in allowed_types:
         raise HTTPException(
@@ -469,52 +536,14 @@ async def analyze_clothing(
             )
 
         image = prepare_image(contents)
-
         model = load_classifier()
 
-        predictions = model(
+        category, confidence, alternatives = predict_category(
             image,
-            top_k=5
-        )
-
-        if not predictions:
-            raise HTTPException(
-                status_code=500,
-                detail="The AI model could not identify the clothing."
-            )
-
-        alternatives = []
-
-        for prediction in predictions:
-
-            category = format_category(
-                prediction["label"],
-                model
-            )
-
-            confidence = round(
-                float(prediction["score"]) * 100,
-                2
-            )
-
-            alternatives.append({
-                "category": category,
-                "confidence": confidence
-            })
-
-        best_prediction = predictions[0]
-
-        category = format_category(
-            best_prediction["label"],
             model
         )
 
-        confidence = round(
-            float(best_prediction["score"]) * 100,
-            2
-        )
-
-        color = detect_color(image)
+        color, color_confidence = predict_color(image)
 
         return {
             "status": "success",
@@ -522,15 +551,8 @@ async def analyze_clothing(
                 "category": category,
                 "color": color,
                 "confidence": confidence,
-                "alternatives": alternatives,
-                "fabric": "Unknown",
-                "pattern": "Unknown",
-                "attribute_notes": {
-                    "category": "Predicted by the clothing classification model.",
-                    "color": "Estimated using dominant colour sampling.",
-                    "fabric": "Not detected by the current model. Please select manually.",
-                    "pattern": "Not detected by the current model. Please select manually."
-                }
+                "color_confidence": color_confidence,
+                "alternatives": alternatives
             }
         }
 
@@ -540,7 +562,7 @@ async def analyze_clothing(
     except Exception as error:
         raise HTTPException(
             status_code=500,
-            detail=f"Image analysis failed: {str(error)}"
+            detail=f"Image analysis failed: {error}"
         )
 
     finally:
@@ -548,36 +570,25 @@ async def analyze_clothing(
 
 
 # ==================================================
-# GET ALL CLOTHING ITEMS
+# DIGITAL CLOSET
 # ==================================================
 
 @app.get("/clothing-items")
-def get_clothing_items(
-    db: Session = Depends(get_db)
-):
-
+def get_clothing_items(db: Session = Depends(get_db)):
     items = (
         db.query(models.ClothingItem)
         .order_by(models.ClothingItem.id.desc())
         .all()
     )
 
-    return [
-        serialize_item(item)
-        for item in items
-    ]
+    return [serialize_item(item) for item in items]
 
-
-# ==================================================
-# ADD CLOTHING ITEM
-# ==================================================
 
 @app.post("/clothing-items")
 def add_clothing_item(
     clothing: ClothingCreate,
     db: Session = Depends(get_db)
 ):
-
     saved_image_path = None
 
     if clothing.image_path:
@@ -586,8 +597,8 @@ def add_clothing_item(
         )
 
     new_item = models.ClothingItem(
-        category=clothing.category,
-        color=clothing.color,
+        category=clothing.category.strip(),
+        color=clothing.color.strip(),
         fabric=clothing.fabric or "Unknown",
         pattern=clothing.pattern or "Unknown",
         confidence=clothing.confidence,
@@ -613,17 +624,12 @@ def add_clothing_item(
     }
 
 
-# ==================================================
-# UPDATE CLOTHING ITEM
-# ==================================================
-
 @app.put("/clothing-items/{item_id}")
 def update_clothing_item(
     item_id: int,
     clothing: ClothingUpdate,
     db: Session = Depends(get_db)
 ):
-
     item = (
         db.query(models.ClothingItem)
         .filter(models.ClothingItem.id == item_id)
@@ -633,18 +639,14 @@ def update_clothing_item(
     if not item:
         raise HTTPException(
             status_code=404,
-            detail="Clothing item not found"
+            detail="Clothing item not found."
         )
 
-    update_data = clothing.model_dump(
-        exclude_unset=True
-    )
+    update_data = clothing.dict(exclude_unset=True)
 
     for field, value in update_data.items():
-
-        if field == "image_path":
-            if value and value.startswith("data:"):
-                value = save_uploaded_image(value)
+        if field == "image_path" and value and value.startswith("data:"):
+            value = save_uploaded_image(value)
 
         if value is not None:
             setattr(item, field, value)
@@ -665,18 +667,11 @@ def update_clothing_item(
         "message": "Clothing item updated successfully",
         "item": serialize_item(item)
     }
-
-
-# ==================================================
-# DELETE CLOTHING ITEM
-# ==================================================
-
 @app.delete("/clothing-items/{item_id}")
 def delete_clothing_item(
     item_id: int,
     db: Session = Depends(get_db)
 ):
-
     item = (
         db.query(models.ClothingItem)
         .filter(models.ClothingItem.id == item_id)
@@ -686,14 +681,13 @@ def delete_clothing_item(
     if not item:
         raise HTTPException(
             status_code=404,
-            detail="Clothing item not found"
+            detail="Clothing item not found."
         )
 
     image_file = None
 
     if item.image_path:
-        filename = Path(item.image_path).name
-        image_file = UPLOAD_DIR / filename
+        image_file = UPLOAD_DIR / Path(item.image_path).name
 
     try:
         db.delete(item)
@@ -719,251 +713,999 @@ def delete_clothing_item(
 
 
 # ==================================================
-# OUTFIT RECOMMENDATION HELPERS
+# OUTFIT GROUPS
 # ==================================================
 
-def get_item_group(category):
+DRESS_CATEGORIES = {
+    "dress", "gown", "saree", "lehenga",
+    "salwar suit", "anarkali dress", "ethnic wear",
+    "traditional wear", "jumpsuit", "bodycon dress",
+    "party dress", "maxi dress", "mini dress",
+    "midi dress"
+}
 
+TOP_CATEGORIES = {
+    "shirt", "t-shirt", "top", "blouse",
+    "kurti", "kurta", "sweater", "hoodie",
+    "jacket", "blazer", "coat", "cardigan",
+    "crop top", "tank top"
+}
+
+BOTTOM_CATEGORIES = {
+    "jeans", "trousers", "pants", "shorts",
+    "leggings", "jeggings", "skirt",
+    "palazzo pants", "track pants"
+}
+
+SHOE_CATEGORIES = {
+    "shoes", "footwear", "sandals",
+    "heels", "sneakers", "boots", "slippers"
+}
+
+ACCESSORY_CATEGORIES = {
+    "bag", "handbag", "watch", "belt",
+    "scarf", "cap", "socks", "sunglasses",
+    "hat", "dupatta"
+}
+
+
+def get_item_group(category):
     category = (category or "").lower().strip()
 
-    dresses = [
-        "dress", "gown", "saree", "lehenga",
-        "jumpsuit", "one piece"
-    ]
-
-    tops = [
-        "shirt", "t-shirt", "top", "blouse",
-        "kurti", "kurta", "sweater", "hoodie",
-        "jacket", "blazer", "coat", "suit"
-    ]
-
-    bottoms = [
-        "jeans", "trousers", "trouser", "pants",
-        "leggings", "shorts", "skirt", "palazzo"
-    ]
-
-    shoes = [
-        "shoes", "sneakers", "sandals", "heels",
-        "boots", "footwear"
-    ]
-
-    accessories = [
-        "bag", "accessories", "watch", "belt",
-        "scarf", "jewellery", "jewelry",
-        "sunglasses", "hat", "cap"
-    ]
-
-    if any(word in category for word in dresses):
+    if category in DRESS_CATEGORIES:
         return "dress"
 
-    if any(word in category for word in tops):
+    if category in TOP_CATEGORIES:
         return "top"
 
-    if any(word in category for word in bottoms):
+    if category in BOTTOM_CATEGORIES:
         return "bottom"
 
-    if any(word in category for word in shoes):
+    if category in SHOE_CATEGORIES:
         return "shoes"
 
-    if any(word in category for word in accessories):
+    if category in ACCESSORY_CATEGORIES:
         return "accessory"
 
     return "other"
 
 
 # ==================================================
-# OCCASION MATCHING
+# OCCASION PREFERENCES
 # ==================================================
 
-def occasion_score(item, occasion):
-
-    category = (item.category or "").lower()
-    fabric = (item.fabric or "").lower()
-
-    occasion = occasion.lower()
-
-    score = 0
-
-    formal_words = [
-        "office", "formal", "interview",
-        "business", "meeting"
-    ]
-
-    casual_words = [
-        "college", "casual", "daily",
-        "shopping", "outing"
-    ]
-
-    party_words = [
-        "party", "birthday", "club",
-        "celebration", "wedding"
-    ]
-
-    traditional_words = [
-        "traditional", "festival",
-        "ethnic", "puja", "function"
-    ]
-
-    sports_words = [
-        "gym", "sports", "workout",
-        "running", "exercise"
-    ]
-
-    if any(word in occasion for word in formal_words):
-
-        if any(word in category for word in [
-            "shirt", "trouser", "blazer",
-            "coat", "suit", "kurta"
-        ]):
-            score += 5
-
-        if fabric in ["cotton", "linen", "wool"]:
-            score += 2
-
-    elif any(word in occasion for word in casual_words):
-
-        if any(word in category for word in [
-            "t-shirt", "jeans", "top",
-            "kurti", "shorts", "sneakers"
-        ]):
-            score += 5
-
-    elif any(word in occasion for word in party_words):
-
-        if any(word in category for word in [
-            "dress", "gown", "heels",
-            "blazer", "lehenga"
-        ]):
-            score += 5
-
-        if fabric in ["silk", "satin", "velvet"]:
-            score += 2
-
-    elif any(word in occasion for word in traditional_words):
-
-        if any(word in category for word in [
-            "saree", "lehenga", "kurta",
-            "kurti", "ethnic", "traditional"
-        ]):
-            score += 6
-
-    elif any(word in occasion for word in sports_words):
-
-        if any(word in category for word in [
-            "sportswear", "shorts", "t-shirt",
-            "sneakers", "leggings"
-        ]):
-            score += 5
-
-    return score
-
-
-# ==================================================
-# BASIC COLOUR COMPATIBILITY
-# ==================================================
-
-COLOR_FAMILIES = {
-    "Black": "neutral",
-    "White": "neutral",
-    "Grey": "neutral",
-    "Silver": "neutral",
-    "Cream": "neutral",
-    "Beige": "neutral",
-    "Brown": "neutral",
-    "Navy Blue": "blue",
-    "Blue": "blue",
-    "Red": "red",
-    "Maroon": "red",
-    "Pink": "pink",
-    "Peach": "pink",
-    "Green": "green",
-    "Olive": "green",
-    "Yellow": "yellow",
-    "Gold": "yellow",
-    "Orange": "orange",
-    "Purple": "purple"
+OCCASION_PREFERENCES = {
+    "party": {
+        "bodycon dress", "party dress", "gown",
+        "mini dress", "midi dress", "maxi dress",
+        "jumpsuit", "dress", "crop top", "top",
+        "blouse", "skirt", "heels", "handbag"
+    },
+    "birthday": {
+        "bodycon dress", "party dress", "gown",
+        "mini dress", "midi dress", "jumpsuit",
+        "dress", "crop top", "top", "skirt",
+        "heels", "handbag"
+    },
+    "date night": {
+        "bodycon dress", "party dress", "midi dress",
+        "mini dress", "gown", "jumpsuit", "dress",
+        "top", "blouse", "skirt", "heels", "handbag"
+    },
+    "wedding": {
+        "saree", "lehenga", "salwar suit",
+        "anarkali dress", "gown", "kurta",
+        "dupatta", "heels", "handbag"
+    },
+    "reception": {
+        "saree", "lehenga", "gown",
+        "anarkali dress", "salwar suit",
+        "heels", "handbag"
+    },
+    "family function": {
+        "saree", "lehenga", "salwar suit",
+        "anarkali dress", "kurta", "kurti",
+        "gown", "dupatta"
+    },
+    "festival": {
+        "saree", "lehenga", "kurta", "kurti",
+        "salwar suit", "anarkali dress",
+        "dupatta"
+    },
+    "office": {
+        "shirt", "trousers", "blazer", "kurti",
+        "kurta", "skirt", "blouse", "heels", "shoes"
+    },
+    "formal meeting": {
+        "shirt", "trousers", "blazer",
+        "skirt", "blouse", "shoes", "heels"
+    },
+    "college": {
+        "t-shirt", "top", "jeans", "kurti",
+        "kurta", "leggings", "sneakers", "sandals"
+    },
+    "casual": {
+        "t-shirt", "top", "jeans", "shorts",
+        "skirt", "dress", "sneakers", "sandals"
+    },
+    "shopping": {
+        "top", "t-shirt", "jeans", "dress",
+        "skirt", "sneakers", "sandals"
+    },
+    "beach vacation": {
+        "dress", "maxi dress", "mini dress",
+        "top", "shorts", "skirt", "sandals"
+    },
+    "travel": {
+        "t-shirt", "top", "jeans", "trousers",
+        "jumpsuit", "sneakers", "jacket"
+    },
+    "dinner": {
+        "dress", "bodycon dress", "midi dress",
+        "gown", "jumpsuit", "top", "skirt",
+        "heels", "handbag"
+    },
+    "sports": {
+        "t-shirt", "track pants", "shorts",
+        "leggings", "sneakers", "hoodie"
+    }
 }
 
 
-def color_compatibility_score(outfit):
+def normalize_text(value):
+    value = (value or "").lower().strip()
+    value = value.replace("_", " ").replace("-", " ")
+    return " ".join(value.split())
 
-    colors = [
-        (item.color or "").strip().title()
-        for item in outfit
-    ]
 
-    colors = [
-        color for color in colors
-        if color in COLOR_FAMILIES
-    ]
+def normalize_occasion(occasion):
+    occasion = normalize_text(occasion)
 
-    if len(colors) < 2:
-        return 0
+    if not occasion:
+        raise HTTPException(
+            status_code=400,
+            detail="Please provide an occasion."
+        )
 
-    families = [
-        COLOR_FAMILIES[color]
-        for color in colors
-    ]
+    aliases = {
+        "birthday party": "birthday",
+        "birthday celebration": "birthday",
+        "party night": "party",
+        "date": "date night",
+        "wedding function": "wedding",
+        "marriage": "wedding",
+        "reception party": "reception",
+        "family event": "family function",
+        "office meeting": "formal meeting",
+        "business meeting": "formal meeting",
+        "college event": "college",
+        "college day": "college",
+        "casual outing": "casual",
+        "shopping mall": "shopping",
+        "beach": "beach vacation"
+    }
 
-    neutral_count = families.count("neutral")
-    unique_families = set(families)
+    return aliases.get(occasion, occasion)
 
-    score = 0
 
-    # Neutral colours work with many other colours.
-    score += neutral_count * 2
+def occasion_score(item, occasion):
+    category = normalize_text(item.category)
+    occasion = normalize_occasion(occasion)
 
-    # A limited number of colour families generally
-    # makes an outfit easier to coordinate.
-    if len(unique_families) <= 2:
-        score += 4
-    elif len(unique_families) == 3:
-        score += 1
-    else:
-        score -= 2
+    preferred = OCCASION_PREFERENCES.get(occasion)
 
-    # Avoid excessive repeated colours in one outfit.
-    if len(families) != len(set(families)):
-        score += 1
+    if preferred is None:
+        # A custom occasion is accepted. Keep the score neutral
+        # rather than rejecting the user's custom text.
+        return 10
+
+    if category in preferred:
+        return 30
+
+    group = get_item_group(category)
+
+    if group == "shoes":
+        return 12
+
+    if group == "accessory":
+        return 5
+
+    return 0
+
+
+# ==================================================
+# DESTINATION RULES
+# ==================================================
+
+DESTINATION_PREFERENCES = {
+    "beach": {
+        "preferred": {
+            "dress", "maxi dress", "mini dress",
+            "top", "shorts", "skirt", "sandals",
+            "slippers", "cap", "hat"
+        },
+        "avoid": {
+            "coat", "sweater", "boots",
+            "hoodie", "cardigan"
+        }
+    },
+    "hill station": {
+        "preferred": {
+            "jacket", "coat", "sweater", "hoodie",
+            "jeans", "trousers", "boots", "cardigan"
+        },
+        "avoid": {
+            "shorts", "slippers", "sandals"
+        }
+    },
+    "office": {
+        "preferred": {
+            "shirt", "trousers", "blazer",
+            "skirt", "kurti", "kurta", "shoes"
+        },
+        "avoid": {
+            "slippers", "nightwear"
+        }
+    },
+    "gym": {
+        "preferred": {
+            "t-shirt", "track pants", "shorts",
+            "leggings", "sneakers"
+        },
+        "avoid": {
+            "saree", "lehenga", "gown", "heels"
+        }
+    },
+    "restaurant": {
+        "preferred": {
+            "dress", "bodycon dress", "midi dress",
+            "shirt", "top", "jeans", "trousers",
+            "heels", "handbag"
+        },
+        "avoid": {
+            "nightwear", "slippers"
+        }
+    },
+    "wedding venue": {
+        "preferred": {
+            "saree", "lehenga", "salwar suit",
+            "anarkali dress", "gown", "kurta",
+            "dupatta", "heels"
+        },
+        "avoid": {
+            "slippers"
+        }
+    },
+    "college": {
+        "preferred": {
+            "t-shirt", "top", "jeans", "kurti",
+            "kurta", "sneakers", "sandals"
+        },
+        "avoid": {
+            "gown"
+        }
+    }
+}
+
+
+def destination_score(item, destination):
+    destination = normalize_text(destination)
+    category = normalize_text(item.category)
+
+    for place, rules in DESTINATION_PREFERENCES.items():
+        if place in destination:
+            if category in rules["avoid"]:
+                return -15
+
+            if category in rules["preferred"]:
+                return 20
+
+            return 5
+
+    return 10
+
+
+# ==================================================
+# WEATHER RULES
+# ==================================================
+
+WEATHER_PREFERENCES = {
+    "hot": {
+        "preferred": {
+            "t-shirt", "top", "shorts", "dress",
+            "skirt", "sandals"
+        },
+        "avoid": {
+            "coat", "sweater", "hoodie",
+            "boots", "cardigan"
+        }
+    },
+    "sunny": {
+        "preferred": {
+            "t-shirt", "top", "shorts", "dress",
+            "skirt", "sandals", "cap"
+        },
+        "avoid": {
+            "coat", "sweater", "hoodie", "boots"
+        }
+    },
+    "humid": {
+        "preferred": {
+            "t-shirt", "top", "shorts",
+            "dress", "skirt", "sandals"
+        },
+        "avoid": {
+            "sweater", "hoodie", "coat", "boots"
+        }
+    },
+    "rainy": {
+        "preferred": {
+            "jacket", "boots", "shoes",
+            "trousers", "jeans"
+        },
+        "avoid": {
+            "slippers", "heels"
+        }
+    },
+    "cold": {
+        "preferred": {
+            "sweater", "hoodie", "jacket",
+            "coat", "jeans", "trousers",
+            "boots", "scarf", "cardigan"
+        },
+        "avoid": {
+            "shorts", "slippers", "sandals"
+        }
+    },
+    "windy": {
+        "preferred": {
+            "jacket", "coat", "hoodie",
+            "sweater", "jeans", "trousers"
+        },
+        "avoid": {
+            "shorts", "slippers"
+        }
+    }
+}
+
+
+def normalize_weather(weather, temperature=None):
+    weather = normalize_text(weather or "general")
+
+    aliases = {
+        "clear": "sunny",
+        "warm": "hot",
+        "very hot": "hot",
+        "rain": "rainy",
+        "drizzle": "rainy",
+        "heavy rain": "rainy",
+        "chilly": "cold",
+        "very cold": "cold",
+        "cloudy": "general",
+        "mild": "general"
+    }
+
+    weather = aliases.get(weather, weather)
+
+    if weather == "general" and temperature is not None:
+        if temperature >= 30:
+            return "hot"
+
+        if temperature <= 15:
+            return "cold"
+
+    return weather
+
+
+def weather_score(item, weather, temperature=None):
+    category = normalize_text(item.category)
+    weather = normalize_weather(weather, temperature)
+
+    rules = WEATHER_PREFERENCES.get(weather)
+
+    if not rules:
+        return 10
+
+    if category in rules["avoid"]:
+        return -15
+
+    if category in rules["preferred"]:
+        return 20
+
+    return 8
+
+
+# ==================================================
+# MOOD AND STYLE
+# ==================================================
+
+MOOD_PREFERENCES = {
+    "confident": {
+        "categories": {
+            "blazer", "shirt", "trousers",
+            "jeans", "dress", "heels", "jacket"
+        },
+        "colors": {
+            "black", "red", "maroon",
+            "royal blue", "navy blue", "white"
+        }
+    },
+    "elegant": {
+        "categories": {
+            "dress", "gown", "saree", "lehenga",
+            "blouse", "blazer", "skirt", "heels"
+        },
+        "colors": {
+            "black", "white", "cream", "beige",
+            "navy blue", "maroon", "gold", "silver"
+        }
+    },
+    "casual": {
+        "categories": {
+            "t-shirt", "top", "jeans", "shorts",
+            "sneakers", "sandals", "dress"
+        },
+        "colors": {
+            "blue", "white", "grey", "pink",
+            "green", "black", "yellow"
+        }
+    },
+    "relaxed": {
+        "categories": {
+            "t-shirt", "top", "hoodie", "sweater",
+            "jeans", "shorts", "leggings", "sandals"
+        },
+        "colors": {
+            "white", "grey", "beige",
+            "cream", "baby pink", "sky blue"
+        }
+    },
+    "bold": {
+        "categories": {
+            "blazer", "jacket", "dress", "gown",
+            "shirt", "skirt", "heels", "boots"
+        },
+        "colors": {
+            "red", "hot pink", "black",
+            "orange", "royal blue", "purple"
+        }
+    },
+    "romantic": {
+        "categories": {
+            "dress", "gown", "skirt", "blouse",
+            "top", "saree", "heels"
+        },
+        "colors": {
+            "pink", "baby pink", "peach",
+            "lavender", "purple", "red", "cream"
+        }
+    },
+    "minimal": {
+        "categories": {
+            "shirt", "t-shirt", "top", "trousers",
+            "jeans", "dress", "skirt", "blazer"
+        },
+        "colors": {
+            "black", "white", "grey", "beige",
+            "cream", "brown", "navy blue"
+        }
+    }
+}
+
+
+STYLE_PREFERENCES = {
+    "western": {
+        "categories": {
+            "shirt", "t-shirt", "top", "blouse",
+            "dress", "gown", "jeans", "trousers",
+            "shorts", "skirt", "blazer", "jacket",
+            "sweater", "hoodie", "sneakers", "heels"
+        }
+    },
+    "traditional": {
+        "categories": {
+            "kurta", "kurti", "saree", "lehenga",
+            "salwar suit", "anarkali dress",
+            "ethnic wear", "dupatta", "blouse"
+        }
+    },
+    "indo-western": {
+        "categories": {
+            "kurti", "kurta", "jeans", "palazzo pants",
+            "top", "shirt", "skirt", "dupatta",
+            "jacket", "dress", "blouse"
+        }
+    },
+    "streetwear": {
+        "categories": {
+            "t-shirt", "hoodie", "jeans", "shorts",
+            "track pants", "jacket", "sneakers", "cap"
+        }
+    },
+    "minimalist": {
+        "categories": {
+            "shirt", "t-shirt", "top", "trousers",
+            "jeans", "dress", "skirt", "blazer",
+            "sweater", "cardigan", "sneakers"
+        }
+    },
+    "casual": {
+        "categories": {
+            "t-shirt", "top", "jeans", "shorts",
+            "dress", "sneakers", "sandals"
+        }
+    },
+    "formal": {
+        "categories": {
+            "shirt", "trousers", "blazer",
+            "skirt", "blouse", "heels", "shoes"
+        }
+    }
+}
+
+
+def normalize_mood(mood):
+    mood = normalize_text(mood or "general")
+
+    aliases = {
+        "smart": "confident",
+        "professional": "confident",
+        "classy": "elegant",
+        "comfortable": "relaxed",
+        "chill": "relaxed",
+        "simple": "minimal",
+        "cute": "romantic"
+    }
+
+    return aliases.get(mood, mood)
+
+
+def normalize_style(style):
+    style = normalize_text(style or "general")
+
+    aliases = {
+        "ethnic": "traditional",
+        "indian": "traditional",
+        "western wear": "western",
+        "indo western": "indo-western",
+        "simple": "minimalist",
+        "minimal": "minimalist"
+    }
+
+    return aliases.get(style, style)
+def mood_score(item, mood):
+    mood = normalize_mood(mood)
+    rules = MOOD_PREFERENCES.get(mood)
+
+    if not rules:
+        return 10
+
+    category = normalize_text(item.category)
+    color = normalize_text(item.color)
+
+    score = 20 if category in rules["categories"] else 5
+
+    if color in rules["colors"]:
+        score += 5
 
     return score
 
 
-def outfit_score(outfit, occasion):
+def style_score(item, style):
+    style = normalize_style(style)
+    rules = STYLE_PREFERENCES.get(style)
 
-    occasion_points = sum(
-        occasion_score(item, occasion)
-        for item in outfit
-    )
+    if not rules:
+        return 10
 
-    color_points = color_compatibility_score(outfit)
+    category = normalize_text(item.category)
 
-    return occasion_points + color_points
+    return 20 if category in rules["categories"] else 5
 
 
 # ==================================================
-# GENERATE MULTIPLE OUTFIT COMBINATIONS
+# COLOUR MATCHING
+# ==================================================
+
+NEUTRAL_COLORS = {
+    "black", "white", "grey", "gray",
+    "charcoal grey", "light grey",
+    "navy blue", "beige", "cream",
+    "brown", "dark brown", "silver"
+}
+
+
+COLOR_FAMILIES = {
+    "blue": {
+        "blue", "navy blue", "sky blue", "royal blue"
+    },
+    "green": {
+        "green", "olive green", "dark green", "mint green"
+    },
+    "pink": {
+        "pink", "baby pink", "hot pink"
+    },
+    "red": {
+        "red", "dark red", "maroon"
+    },
+    "yellow": {
+        "yellow", "mustard yellow", "gold"
+    },
+    "purple": {
+        "purple", "lavender"
+    },
+    "brown": {
+        "brown", "dark brown", "beige", "cream", "peach"
+    },
+    "grey": {
+        "grey", "gray", "charcoal grey", "light grey", "silver"
+    }
+}
+
+
+def get_color_family(color):
+    color = normalize_text(color)
+
+    for family, shades in COLOR_FAMILIES.items():
+        if color in shades:
+            return family
+
+    return color
+
+
+def colors_are_compatible(first, second):
+    first = normalize_text(first)
+    second = normalize_text(second)
+
+    if not first or not second:
+        return 1
+
+    if first in {"unknown", "other", "multicolor"}:
+        return 1
+
+    if second in {"unknown", "other", "multicolor"}:
+        return 1
+
+    if first == second:
+        return 2
+
+    if first in NEUTRAL_COLORS or second in NEUTRAL_COLORS:
+        return 3
+
+    family_one = get_color_family(first)
+    family_two = get_color_family(second)
+
+    compatible_pairs = {
+        frozenset(("blue", "brown")),
+        frozenset(("blue", "yellow")),
+        frozenset(("green", "brown")),
+        frozenset(("green", "yellow")),
+        frozenset(("pink", "grey")),
+        frozenset(("pink", "purple")),
+        frozenset(("purple", "grey")),
+        frozenset(("orange", "blue"))
+    }
+
+    if family_one == family_two:
+        return 2
+
+    if frozenset((family_one, family_two)) in compatible_pairs:
+        return 3
+
+    return 0
+
+
+def calculate_color_match(outfit):
+    core = [
+        item for item in outfit
+        if get_item_group(item.category) in {
+            "top", "bottom", "dress", "shoes"
+        }
+    ]
+
+    if len(core) < 2:
+        return 65
+
+    pairs = [
+        colors_are_compatible(a.color, b.color)
+        for a, b in itertools.combinations(core, 2)
+    ]
+
+    return round(
+        sum(pairs) / (3 * len(pairs)) * 100
+    )
+
+
+# ==================================================
+# OUTFIT SCORING
+# ==================================================
+
+def outfit_structure_score(outfit):
+    groups = [
+        get_item_group(item.category)
+        for item in outfit
+    ]
+
+    if "dress" in groups:
+        return 100
+
+    if "top" in groups and "bottom" in groups:
+        return 100
+
+    return 25
+
+
+def outfit_score(
+    outfit,
+    occasion,
+    destination="general",
+    weather="general",
+    temperature=None,
+    mood="general",
+    style="general"
+):
+    if not outfit:
+        return 0
+
+    main_items = [
+        item for item in outfit
+        if get_item_group(item.category) in {
+            "top", "bottom", "dress"
+        }
+    ]
+
+    if not main_items:
+        return 0
+
+    weights = {
+        "top": 1.0,
+        "bottom": 1.0,
+        "dress": 1.0,
+        "shoes": 0.35,
+        "accessory": 0.10,
+        "other": 0.25
+    }
+
+    weighted_items = [
+        item for item in outfit
+        if get_item_group(item.category) != "accessory"
+    ]
+
+    total_weight = sum(
+        weights[get_item_group(item.category)]
+        for item in weighted_items
+    ) or 1
+
+    def average_score(function):
+        value = sum(
+            function(item) * weights[get_item_group(item.category)]
+            for item in weighted_items
+        )
+
+        return value / total_weight
+
+    occasion_match = average_score(
+        lambda item: occasion_score(item, occasion)
+    )
+
+    destination_match = average_score(
+        lambda item: destination_score(item, destination)
+    )
+
+    weather_match = average_score(
+        lambda item: weather_score(item, weather, temperature)
+    )
+
+    mood_match = average_score(
+        lambda item: mood_score(item, mood)
+    )
+
+    style_match = average_score(
+        lambda item: style_score(item, style)
+    )
+
+    structure_match = outfit_structure_score(outfit)
+    color_match = calculate_color_match(outfit)
+
+    def normalize(value):
+        return max(0, min(100, ((value + 15) / 45) * 100))
+
+    final = (
+        normalize(occasion_match) * 0.28
+        + normalize(destination_match) * 0.12
+        + normalize(weather_match) * 0.12
+        + normalize(mood_match) * 0.10
+        + normalize(style_match) * 0.13
+        + structure_match * 0.15
+        + color_match * 0.10
+    )
+
+    groups = [
+        get_item_group(item.category)
+        for item in outfit
+    ]
+
+    if "dress" not in groups and not (
+        "top" in groups and "bottom" in groups
+    ):
+        final -= 20
+
+    return round(max(0, min(100, final)))
+
+
+# ==================================================
+# OUTFIT GENERATION
+# ==================================================
+
+def make_outfit_combinations(
+    tops,
+    bottoms,
+    dresses,
+    shoes,
+    accessories
+):
+    combinations = []
+    seen = set()
+
+    shoe_options = shoes[:8] if shoes else [None]
+
+    # One-piece outfits.
+    for dress in dresses:
+        for shoe in shoe_options:
+            outfit = [dress]
+
+            if shoe:
+                outfit.append(shoe)
+
+            key = tuple(sorted(item.id for item in outfit))
+
+            if key not in seen:
+                seen.add(key)
+                combinations.append(outfit)
+
+    # Two-piece outfits.
+    for top, bottom in itertools.product(tops, bottoms):
+        for shoe in shoe_options:
+            outfit = [top, bottom]
+
+            if shoe:
+                outfit.append(shoe)
+
+            key = tuple(sorted(item.id for item in outfit))
+
+            if key not in seen:
+                seen.add(key)
+                combinations.append(outfit)
+
+    # Add one optional accessory to a limited number of combinations.
+    # Accessories are not required for an outfit to be complete.
+    if accessories:
+        expanded = []
+
+        for outfit in combinations:
+            expanded.append(outfit)
+
+            for accessory in accessories[:8]:
+                if accessory.id not in {
+                    item.id for item in outfit
+                }:
+                    expanded.append(outfit + [accessory])
+
+        combinations = expanded
+
+    return combinations
+
+
+def select_diverse_outfits(
+    ranked_outfits,
+    occasion,
+    destination,
+    weather,
+    temperature,
+    mood,
+    style,
+    limit=3
+):
+    selected = []
+    used_accessories = set()
+
+    for candidate in ranked_outfits:
+        if len(selected) >= limit:
+            break
+
+        accessory_ids = {
+            item.id for item in candidate
+            if get_item_group(item.category) == "accessory"
+        }
+
+        # Do not repeat the same accessory in every recommendation.
+        if accessory_ids and accessory_ids.issubset(used_accessories):
+            continue
+
+        candidate_main_ids = {
+            item.id for item in candidate
+            if get_item_group(item.category) in {
+                "top", "bottom", "dress"
+            }
+        }
+
+        too_similar = False
+
+        for chosen in selected:
+            chosen_main_ids = {
+                item.id for item in chosen
+                if get_item_group(item.category) in {
+                    "top", "bottom", "dress"
+                }
+            }
+
+            if candidate_main_ids == chosen_main_ids:
+                too_similar = True
+                break
+
+        if too_similar:
+            continue
+
+        selected.append(candidate)
+        used_accessories.update(accessory_ids)
+
+    return selected
+
+
+# ==================================================
+# OUTFIT RECOMMENDATION API
 # ==================================================
 
 @app.get("/recommend-outfit")
 def recommend_outfit(
-    occasion: str = "Casual Wear",
+    occasion: str,
+    destination: str = "general",
+    weather: str = "general",
+    temperature: Optional[float] = None,
+    mood: str = "general",
+    style: str = "general",
     variation: int = 0,
     db: Session = Depends(get_db)
 ):
-
     if variation < 0:
         raise HTTPException(
             status_code=400,
             detail="Variation must be zero or greater."
         )
 
-    occasion = occasion.strip()
+    occasion = normalize_occasion(occasion)
+    destination = (destination or "general").strip()
+    weather = normalize_weather(weather, temperature)
+    mood = normalize_mood(mood)
+    style = normalize_style(style)
 
-    if not occasion:
+    if temperature is not None and not -50 <= temperature <= 70:
         raise HTTPException(
             status_code=400,
-            detail="Please provide an occasion."
+            detail="Temperature must be between -50 and 70 Celsius."
+        )
+
+    allowed_moods = {
+        "general", "confident", "elegant", "casual",
+        "relaxed", "bold", "romantic", "minimal"
+    }
+
+    allowed_styles = {
+        "general", "western", "traditional",
+        "indo-western", "streetwear", "minimalist",
+        "casual", "formal"
+    }
+
+    if mood not in allowed_moods:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported mood."
+        )
+
+    if style not in allowed_styles:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported personal style."
         )
 
     all_items = (
@@ -976,6 +1718,11 @@ def recommend_outfit(
         return {
             "status": "success",
             "occasion": occasion,
+            "destination": destination,
+            "weather": weather,
+            "temperature": temperature,
+            "mood": mood,
+            "style": style,
             "message": "Your closet is empty. Add clothing items first.",
             "total_outfits": 0,
             "outfit": [],
@@ -992,138 +1739,93 @@ def recommend_outfit(
     }
 
     for item in all_items:
-        group = get_item_group(item.category)
-        groups[group].append(item)
+        groups[get_item_group(item.category)].append(item)
 
-    # Sort relevant items first.
-    for group_name in groups:
-
-        groups[group_name].sort(
-            key=lambda item: (
-                occasion_score(item, occasion),
-                item.id
-            ),
-            reverse=True
+    def preference_sort(item):
+        return (
+            occasion_score(item, occasion)
+            + destination_score(item, destination)
+            + weather_score(item, weather, temperature)
+            + mood_score(item, mood)
+            + style_score(item, style),
+            item.id
         )
 
-    # Limit the number of combinations.
-    tops = groups["top"][:20]
-    bottoms = groups["bottom"][:20]
-    dresses = groups["dress"][:20]
+    for group in groups.values():
+        group.sort(key=preference_sort, reverse=True)
+
+    tops = groups["top"][:30]
+    bottoms = groups["bottom"][:30]
+    dresses = groups["dress"][:30]
     shoes = groups["shoes"][:15]
     accessories = groups["accessory"][:15]
 
-    combinations = []
-
-    shoe_options = shoes if shoes else [None]
-
-    accessory_options = (
-        accessories[:5] if accessories else [None]
-    )
-
-    # Dress-based combinations.
-    for dress in dresses:
-
-        for shoe, accessory in itertools.product(
-            shoe_options,
-            accessory_options
-        ):
-
-            outfit = [dress]
-
-            if shoe:
-                outfit.append(shoe)
-
-            if accessory:
-                outfit.append(accessory)
-
-            combinations.append(outfit)
-
-    # Top + bottom combinations.
-    for top, bottom in itertools.product(
+    combinations = make_outfit_combinations(
         tops,
-        bottoms
-    ):
-
-        for shoe, accessory in itertools.product(
-            shoe_options,
-            accessory_options
-        ):
-
-            outfit = [top, bottom]
-
-            if shoe:
-                outfit.append(shoe)
-
-            if accessory:
-                outfit.append(accessory)
-
-            combinations.append(outfit)
-
-    # Fallback when complete outfits are unavailable.
-    if not combinations:
-
-        fallback_items = (
-            tops + bottoms + dresses + shoes + accessories
-        )
-
-        if not fallback_items:
-            fallback_items = groups["other"]
-
-        if fallback_items:
-            combinations = [
-                [item] for item in fallback_items
-            ]
-
-    # Remove duplicate combinations.
-    unique_combinations = []
-    seen = set()
-
-    for outfit in combinations:
-
-        outfit_key = tuple(
-            sorted(item.id for item in outfit)
-        )
-
-        if outfit_key not in seen:
-            seen.add(outfit_key)
-            unique_combinations.append(outfit)
-
-    # Rank by occasion and colour compatibility.
-    unique_combinations.sort(
-        key=lambda outfit: (
-            outfit_score(outfit, occasion),
-            len(outfit)
-        ),
-        reverse=True
+        bottoms,
+        dresses,
+        shoes,
+        accessories
     )
 
-    if not unique_combinations:
+    if not combinations:
         return {
             "status": "success",
             "occasion": occasion,
-            "message": "Not enough clothing items to create an outfit.",
+            "destination": destination,
+            "weather": weather,
+            "temperature": temperature,
+            "mood": mood,
+            "style": style,
+            "message": (
+                "Not enough clothing items to create a complete outfit. "
+                "Add a dress, or add both a top and a bottom."
+            ),
             "total_outfits": 0,
             "outfit": [],
             "outfits": []
         }
 
-    # Rotate results for Generate Another Outfit.
-    total = len(unique_combinations)
-
-    start_index = (variation * 3) % total
-
-    rotated = (
-        unique_combinations[start_index:]
-        + unique_combinations[:start_index]
+    ranked = sorted(
+        combinations,
+        key=lambda outfit: (
+            outfit_score(
+                outfit,
+                occasion,
+                destination,
+                weather,
+                temperature,
+                mood,
+                style
+            ),
+            -len({
+                item.id for item in outfit
+                if get_item_group(item.category) == "accessory"
+            })
+        ),
+        reverse=True
     )
 
-    selected_outfits = rotated[:3]
+    # Rotate the ranked list for the "Generate Another Outfit" button.
+    page_size = 30
+    start = (variation * page_size) % len(ranked)
+
+    rotated = ranked[start:] + ranked[:start]
+
+    selected = select_diverse_outfits(
+        rotated,
+        occasion,
+        destination,
+        weather,
+        temperature,
+        mood,
+        style,
+        limit=3
+    )
 
     response_outfits = []
 
-    for index, outfit in enumerate(selected_outfits):
-
+    for index, outfit in enumerate(selected):
         response_outfits.append({
             "outfit_number": index + 1,
             "items": [
@@ -1132,18 +1834,31 @@ def recommend_outfit(
             ],
             "match_score": outfit_score(
                 outfit,
-                occasion
+                occasion,
+                destination,
+                weather,
+                temperature,
+                mood,
+                style
             )
         })
 
     return {
         "status": "success",
         "occasion": occasion,
+        "destination": destination,
+        "weather": weather,
+        "temperature": temperature,
+        "mood": mood,
+        "style": style,
         "message": (
-            f"Found {len(response_outfits)} outfit "
-            f"combination(s) for {occasion}."
+            f"Created {len(response_outfits)} outfit option(s) "
+            f"for {occasion} at {destination}."
         ),
-        "total_outfits": total,
-        "outfit": response_outfits[0]["items"],
+        "total_outfits": len(ranked),
+        "outfit": (
+            response_outfits[0]["items"]
+            if response_outfits else []
+        ),
         "outfits": response_outfits
     }
