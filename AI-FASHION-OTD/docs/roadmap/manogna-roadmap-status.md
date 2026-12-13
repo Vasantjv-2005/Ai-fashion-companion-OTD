@@ -31,3 +31,11 @@ Status reviewed: 13 December 2026. This records code and evidence available on t
 3. Obtain internal-alpha and closed-beta datasets/access; run the end-to-end data-quality audit and document edge cases.
 4. Obtain production schema/version approval and write a migration plus rollback plan before release.
 5. After deployment, run and record production health, recognition, confirmation, image retrieval, and recommendation checks.
+
+## Latest verification (13 Dec 2026)
+
+- TypeScript check: `node ./node_modules/typescript/bin/tsc --noEmit` passed with no output.
+- Focused unit tests: 59 tests passed across 8 files, including a new database-free outfit-generation service test. It verifies a compatible dress-and-shoes closet produces a recommendation and an empty closet is rejected without recording a generation.
+- The live Codespace account still has only one outerwear item. The authenticated recommendation endpoint returned HTTP 200 but zero recommendations; a live recommendation using owned compatible items remains unverified. The controlled service test covers that path without modifying the database.
+- The prior authenticated smoke checks confirmed wardrobe item creation (201), image upload (200), item image metadata update (200), and image retrieval (200, JPEG).
+- No production deployment, internal-alpha dataset, or closed-beta dataset is available in this branch environment. Production schema/version and migration approval remain team decisions.
