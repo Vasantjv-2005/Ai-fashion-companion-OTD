@@ -1,13 +1,21 @@
 import { Router } from "express";
 import { authMiddleware } from "../../middlewares/auth.middleware";
-import { getWardrobeImageController } from "./wardrobe-image.controller";
+import {
+    createWardrobeItemController,
+    getWardrobeItemsController,
+    getWardrobeItemByIdController,
+    updateWardrobeItemController,
+    deleteWardrobeItemController,
+} from "./wardrobe.controller";
 
 const router = Router();
 
-router.get(
-    "/images/:storageKey",
-    authMiddleware,
-    getWardrobeImageController,
-);
+router.use(authMiddleware);
+
+router.post("/", createWardrobeItemController);
+router.get("/", getWardrobeItemsController);
+router.get("/:id", getWardrobeItemByIdController);
+router.patch("/:id", updateWardrobeItemController);
+router.delete("/:id", deleteWardrobeItemController);
 
 export default router;

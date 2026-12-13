@@ -2,22 +2,21 @@ import {
     CLOTHING_CATEGORIES,
     CLOTHING_COLORS,
     CLOTHING_FABRICS,
-    CLOTHING_PATTERNS,
-    CLOTHING_STYLES,
-    CLOTHING_SEASONS,
     CLOTHING_OCCASIONS,
-} from "../../models/WardrobeItem";
+    CLOTHING_PATTERNS,
+} from "../wardrobe/wardrobe.types";
 
 import type {
     ClothingCategory,
     ClothingColor,
     ClothingFabric,
-    ClothingPattern,
-    ClothingStyle,
-    ClothingSeason,
     ClothingOccasion,
-    ClothingItemInference,
+    ClothingPattern,
     ClothingImageReference,
+    ClothingItemInference,
+    ClothingSeason,
+    ClothingStyle,
+    SleeveLength,
 } from "../wardrobe/wardrobe.types";
 
 import type {
@@ -41,54 +40,105 @@ function findEnumValue<T extends string>(
     return values.find((item) => item === normalized) ?? null;
 }
 
-function mapPattern(value: string | null | undefined): ClothingPattern | null {
-    if (!value) {
-        return null;
-    }
+const CATEGORY_ALIASES: Record<string, ClothingCategory> = {
+    shirt: "tops",
+    tshirt: "tops",
+    t_shirt: "tops",
+    top: "tops",
+    blouse: "tops",
+    trousers: "bottoms",
+    jeans: "bottoms",
+    shorts: "bottoms",
+    skirt: "bottoms",
+    dress: "dresses",
+    jacket: "outerwear",
+    coat: "outerwear",
+    sweater: "outerwear",
+    hoodie: "outerwear",
+    suit: "outerwear",
+    shoes: "shoes",
+    accessory: "accessories",
+    accessories: "accessories",
+};
 
+export function mapClothingCategory(
+    value: string,
+): ClothingCategory | null {
     const normalized = normalize(value);
-    const aliases: Record<string, ClothingPattern> = {
-        plain: "solid",
-    };
+    const mapped = CATEGORY_ALIASES[normalized] ?? normalized;
 
-    return findEnumValue(
-        CLOTHING_PATTERNS,
-        aliases[normalized] ?? normalized,
-    );
+    return CLOTHING_CATEGORIES.find((category) => category === mapped) ?? null;
 }
 
-function mapOccasion(value: string | null | undefined): ClothingOccasion | null {
-    if (!value) {
-        return null;
-    }
+export function mapClothingColor(
+    value: string | null | undefined,
+): ClothingColor | null {
+    const normalized = normalize(value ?? "");
+    const aliases: Record<string, ClothingColor> = {
+        grey: "gray",
+        lightgray: "gray",
+        light_grey: "gray",
+        multicolored: "multicolor",
+    };
 
-    const normalized = normalize(value);
+    return findEnumValue(CLOTHING_COLORS, aliases[normalized] ?? normalized);
+}
+
+export function mapClothingFabric(
+    value: string | null | undefined,
+): ClothingFabric | null {
+    const normalized = normalize(value ?? "");
+    const aliases: Record<string, ClothingFabric> = {
+        synthetic: "synthetic_blend",
+        "synthetic blend": "synthetic_blend",
+        "natural blend": "natural_blend",
+    };
+
+    return findEnumValue(CLOTHING_FABRICS, aliases[normalized] ?? normalized);
+}
+
+export function mapClothingPattern(
+    value: string | null | undefined,
+): ClothingPattern | null {
+    const normalized = normalize(value ?? "")
+        .replace(/_patterned$/, "")
+        .replace(/_pattern$/, "");
+
+    const aliases: Record<string, ClothingPattern> = {
+        plain: "solid",
+        polka: "polka_dot",
+        animal: "animal_print",
+        color_block: "colorblock",
+    };
+
+    return findEnumValue(CLOTHING_PATTERNS, aliases[normalized] ?? normalized);
+}
+
+export function mapClothingOccasion(
+    value: string | null | undefined,
+): ClothingOccasion | null {
+    const normalized = normalize(value ?? "");
+
     const aliases: Record<string, ClothingOccasion> = {
         casual: "everyday",
         party_wear: "party",
         business_casual: "business",
+        traditional: "formal",
     };
 
-    return findEnumValue(
-        CLOTHING_OCCASIONS,
-        aliases[normalized] ?? normalized,
-    );
+    return findEnumValue(CLOTHING_OCCASIONS, aliases[normalized] ?? normalized);
 }
 
-function mapSleeveLength(value: string | null | undefined) {
-    if (!value) {
-        return "unknown" as const;
-    }
+export function mapSleeveLength(value: string | null | undefined): SleeveLength {
+    const normalized = normalize(value ?? "");
 
-    const normalized = normalize(value);
+    if (normalized.includes("sleeveless")) return "sleeveless";
+    if (normalized.includes("three_quarter")) return "three-quarter";
+    if (normalized.includes("short")) return "short";
+    if (normalized.includes("full") || normalized.includes("long")) return "full";
+    if (normalized.includes("not_applicable")) return "not-applicable";
 
-    if (normalized.includes("sleeveless")) return "sleeveless" as const;
-    if (normalized.includes("three_quarter")) return "three-quarter" as const;
-    if (normalized.includes("short")) return "short" as const;
-    if (normalized.includes("full") || normalized.includes("long")) return "full" as const;
-    if (normalized.includes("not_applicable")) return "not-applicable" as const;
-
-    return "unknown" as const;
+    return "unknown";
 }
 
 function normalizeConfidence(score: number): number {
@@ -101,11 +151,7 @@ export function mapFashionCLIPResponse(
     image: ClothingImageReference | null = null,
 ): ClothingItemInference {
     const prediction: FashionCLIPData = response.data;
-
-    const category = findEnumValue(
-        CLOTHING_CATEGORIES,
-        prediction.category,
-    );
+    const category = mapClothingCategory(prediction.category);
 
     if (!category) {
         throw new Error(`Unsupported clothing category: ${prediction.category}`);
@@ -119,18 +165,17 @@ export function mapFashionCLIPResponse(
     return {
         name: prediction.category.trim(),
         category,
-        color: findEnumValue(CLOTHING_COLORS, prediction.color),
-        secondaryColor: findEnumValue(
-            CLOTHING_COLORS,
-            prediction.secondaryColor,
-        ),
+        color: mapClothingColor(prediction.color),
+        secondaryColor: mapClothingColor(prediction.secondaryColor),
         attributes: {
+            // FashionCLIP's verified response does not provide style or season.
+            // The user selects these required fields when creating the closet item.
             style: null as ClothingStyle | null,
             sleeveLength: mapSleeveLength(prediction.attributes.sleeve),
-            fabric: findEnumValue(CLOTHING_FABRICS, material),
-            pattern: mapPattern(prediction.attributes.pattern),
+            fabric: mapClothingFabric(material),
+            pattern: mapClothingPattern(prediction.attributes.pattern),
             season: null as ClothingSeason | null,
-            occasion: mapOccasion(prediction.attributes.occasion),
+            occasion: mapClothingOccasion(prediction.attributes.occasion),
             brand: null,
         },
         confidence: normalizeConfidence(

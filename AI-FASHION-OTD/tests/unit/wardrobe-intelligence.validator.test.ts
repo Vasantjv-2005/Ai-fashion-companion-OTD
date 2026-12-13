@@ -3,7 +3,7 @@ import { validateClothingInference } from "../../src/modules/wardrobe-intelligen
 
 const validInference = {
     name: "Jacket",
-    category: "jacket",
+    category: "outerwear",
     color: "brown",
     secondaryColor: null,
     attributes: {
@@ -50,15 +50,15 @@ const validInference = {
 
 const validSamples = [
     validInference,
-    { ...validInference, name: "White T-Shirt", category: "tshirt", color: "white" },
-    { ...validInference, name: "Beige Top", category: "top", color: "beige" },
-    { ...validInference, name: "Blue Blouse", category: "blouse", color: "blue" },
-    { ...validInference, name: "Gray Trousers", category: "trousers", color: "gray" },
-    { ...validInference, name: "Blue Jeans", category: "jeans", color: "blue" },
-    { ...validInference, name: "Green Shorts", category: "shorts", color: "green" },
-    { ...validInference, name: "Pink Skirt", category: "skirt", color: "pink" },
-    { ...validInference, name: "Red Dress", category: "dress", color: "red" },
-    { ...validInference, name: "Navy Jacket", category: "jacket", color: "navy" },
+    { ...validInference, name: "White T-Shirt", category: "tops", color: "white" },
+    { ...validInference, name: "Beige Top", category: "tops", color: "beige" },
+    { ...validInference, name: "Blue Blouse", category: "tops", color: "blue" },
+    { ...validInference, name: "Gray Trousers", category: "bottoms", color: "gray" },
+    { ...validInference, name: "Blue Jeans", category: "bottoms", color: "blue" },
+    { ...validInference, name: "Green Shorts", category: "bottoms", color: "green" },
+    { ...validInference, name: "Pink Skirt", category: "bottoms", color: "pink" },
+    { ...validInference, name: "Red Dress", category: "dresses", color: "red" },
+    { ...validInference, name: "Navy Jacket", category: "outerwear", color: "navy" },
 ];
 
 const invalidSamples: unknown[] = [
@@ -89,6 +89,7 @@ describe("Clothing Inference Validation", () => {
 
     it("rejects a missing clothing name", () => {
         const { name, ...data } = validInference;
+        expect(name).toBe("Jacket");
         expect(validateClothingInference(data).success).toBe(false);
     });
 

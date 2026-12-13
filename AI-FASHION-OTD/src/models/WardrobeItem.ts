@@ -1,223 +1,123 @@
-import { Schema, model, Types } from "mongoose";
+import mongoose, {
+    Schema,
+    type Document,
+    type Model,
+    type Types,
+} from "mongoose";
 
-export const CLOTHING_CATEGORIES = [
-  "shirt",
-  "tshirt",
-  "top",
-  "blouse",
-  "trousers",
-  "jeans",
-  "shorts",
-  "skirt",
-  "dress",
-  "jacket",
-  "coat",
-  "sweater",
-  "hoodie",
-  "suit",
-  "shoes",
-  "accessory",
-  "other",
-] as const;
+import {
+    CLOTHING_CATEGORIES,
+    CLOTHING_SEASONS,
+    CLOTHING_STYLES,
+    type ClothingCategory,
+    type ClothingSeason,
+    type ClothingStyle,
+} from "../modules/wardrobe/wardrobe.types";
 
-export const CLOTHING_COLORS = [
-  "black",
-  "white",
-  "gray",
-  "navy",
-  "blue",
-  "light_blue",
-  "teal",
-  "green",
-  "olive",
-  "yellow",
-  "orange",
-  "red",
-  "burgundy",
-  "pink",
-  "purple",
-  "brown",
-  "tan",
-  "beige",
-  "cream",
-  "gold",
-  "silver",
-  "multicolor",
-] as const;
-
-export const CLOTHING_FABRICS = [
-  "cotton",
-  "denim",
-  "wool",
-  "linen",
-  "silk",
-  "leather",
-  "suede",
-  "polyester",
-  "nylon",
-  "rayon",
-  "viscose",
-  "acrylic",
-  "cashmere",
-  "spandex",
-  "canvas",
-  "rubber",
-  "synthetic_blend",
-  "natural_blend",
-  "other",
-] as const;
-
-export const CLOTHING_PATTERNS = [
-  "solid",
-  "striped",
-  "checked",
-  "plaid",
-  "polka_dot",
-  "floral",
-  "graphic",
-  "abstract",
-  "animal_print",
-  "colorblock",
-  "other",
-] as const;
-
-export const CLOTHING_STYLES = [
-  "classic",
-  "minimalist",
-  "preppy",
-  "bohemian",
-  "streetwear",
-  "sporty",
-  "workwear",
-  "vintage",
-  "romantic",
-  "edgy",
-  "avant_garde",
-  "utility",
-  "elegant",
-  "casual",
-  "other",
-] as const;
-
-export const CLOTHING_SEASONS = [
-  "spring",
-  "summer",
-  "autumn",
-  "winter",
-  "all_season",
-] as const;
-
-export const CLOTHING_OCCASIONS = [
-  "everyday",
-  "work",
-  "business",
-  "formal",
-  "party",
-  "wedding",
-  "athletic",
-  "travel",
-  "outdoor",
-  "lounge",
-] as const;
-
-export interface IWardrobeItem {
-  _id: Types.ObjectId;
-  name: string;
-  category: string;
-  color: string;
-  secondary_color: string | null;
-  fabric: string | null;
-  pattern: string | null;
-  style: string | null;
-  season: string | null;
-  occasion: string | null;
-  brand: string | null;
-  image_url: string | null;
-  image_storage_key: string | null;
-  description: string | null;
-  is_favorite: boolean;
-  user_id: Types.ObjectId;
-  createdAt: Date;
-  updatedAt: Date;
+export interface IWardrobeItem extends Document {
+    userId: Types.ObjectId;
+    name: string;
+    category: ClothingCategory;
+    color: string;
+    style: ClothingStyle;
+    season: ClothingSeason[];
+    brand?: string;
+    notes?: string;
+    imageFileId?: Types.ObjectId;
+    createdAt: Date;
+    updatedAt: Date;
 }
 
-const nullableEnum = (values: readonly string[]) => ({
-  type: String,
-  default: null,
-  trim: true,
-  lowercase: true,
-  enum: [...values, null],
+const wardrobeItemSchema = new Schema<IWardrobeItem>(
+    {
+        userId: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+            index: true,
+        },
+        name: {
+            type: String,
+            required: true,
+            trim: true,
+            minlength: 1,
+            maxlength: 100,
+        },
+        category: {
+            type: String,
+            enum: [...CLOTHING_CATEGORIES],
+            required: true,
+            index: true,
+        },
+        color: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 50,
+        },
+        style: {
+            type: String,
+            enum: [...CLOTHING_STYLES],
+            required: true,
+            index: true,
+        },
+        season: {
+            type: [
+                {
+                    type: String,
+                    enum: [...CLOTHING_SEASONS],
+                },
+            ],
+            required: true,
+            validate: {
+                validator: (seasons: string[]) =>
+                    seasons.length > 0 &&
+                    new Set(seasons).size === seasons.length,
+                message: "At least one unique season is required.",
+            },
+        },
+        brand: {
+            type: String,
+            trim: true,
+            maxlength: 100,
+        },
+        notes: {
+            type: String,
+            trim: true,
+            maxlength: 1000,
+        },
+        imageFileId: {
+            type: Schema.Types.ObjectId,
+            default: undefined,
+        },
+    },
+    {
+        timestamps: true,
+        versionKey: false,
+        collection: "wardrobe_items",
+    },
+);
+
+wardrobeItemSchema.index({
+    userId: 1,
+    createdAt: -1,
 });
 
-const wardrobeItemSchema = new Schema<IWardrobeItem>(
-  {
-    name: {
-      type: String,
-      required: true,
-      trim: true,
-      minlength: 1,
-      maxlength: 120,
-    },
-    category: {
-      type: String,
-      required: true,
-      trim: true,
-      lowercase: true,
-      enum: CLOTHING_CATEGORIES,
-    },
-    color: {
-      type: String,
-      required: true,
-      trim: true,
-      lowercase: true,
-      enum: CLOTHING_COLORS,
-    },
-    secondary_color: nullableEnum(CLOTHING_COLORS),
-    fabric: nullableEnum(CLOTHING_FABRICS),
-    pattern: nullableEnum(CLOTHING_PATTERNS),
-    style: nullableEnum(CLOTHING_STYLES),
-    season: nullableEnum(CLOTHING_SEASONS),
-    occasion: nullableEnum(CLOTHING_OCCASIONS),
-    brand: {
-      type: String,
-      default: null,
-      trim: true,
-      maxlength: 100,
-    },
-    image_url: {
-      type: String,
-      default: null,
-      trim: true,
-    },
-    image_storage_key: {
-      type: String,
-      default: null,
-      trim: true,
-    },
-    description: {
-      type: String,
-      default: null,
-      trim: true,
-      maxlength: 1000,
-    },
-    is_favorite: {
-      type: Boolean,
-      default: false,
-    },
-    user_id: {
-      type: Schema.Types.ObjectId,
-      required: true,
-      ref: "User",
-      index: true,
-    },
-  },
-  {
-    timestamps: true,
-    collection: "wardrobe_items",
-  },
-);
+wardrobeItemSchema.index({
+    userId: 1,
+    category: 1,
+});
 
-export const WardrobeItem = model<IWardrobeItem>(
-  "WardrobeItem",
-  wardrobeItemSchema,
-);
+wardrobeItemSchema.index({
+    userId: 1,
+    name: 1,
+});
+
+export const WardrobeItem: Model<IWardrobeItem> =
+    (mongoose.models.WardrobeItem as Model<IWardrobeItem> | undefined) ??
+    mongoose.model<IWardrobeItem>(
+        "WardrobeItem",
+        wardrobeItemSchema,
+    );
+
+export default WardrobeItem;

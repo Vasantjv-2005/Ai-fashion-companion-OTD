@@ -4,24 +4,17 @@ import {
     CLOTHING_CATEGORIES,
     CLOTHING_COLORS,
     CLOTHING_FABRICS,
-    CLOTHING_PATTERNS,
-    CLOTHING_STYLES,
-    CLOTHING_SEASONS,
     CLOTHING_OCCASIONS,
-} from "../../models/WardrobeItem";
+    CLOTHING_PATTERNS,
+    CLOTHING_SEASONS,
+    CLOTHING_STYLES,
+} from "../wardrobe/wardrobe.types";
 
-const sleeveLength = z.enum([
-    "sleeveless",
-    "short",
-    "three-quarter",
-    "full",
-    "not-applicable",
-    "unknown",
-]);
+const score100 = z.number().finite().min(0).max(100);
 
-const rawPrediction = z.object({
-    category: z.string().min(1),
-    color: z.string().min(1),
+const rawPredictionSchema = z.object({
+    category: z.string().trim().min(1),
+    color: z.string().trim().min(1),
     secondaryColor: z.string().nullable(),
     attributes: z.object({
         material: z.string().nullable().optional(),
@@ -31,15 +24,15 @@ const rawPrediction = z.object({
         neckline: z.string().nullable().optional(),
     }),
     confidenceScores: z.object({
-        category: z.number(),
-        pattern: z.number(),
-        occasion: z.number(),
-        material: z.number(),
+        category: score100,
+        pattern: score100,
+        occasion: score100,
+        material: score100,
     }),
     materialMatches: z.array(
         z.object({
-            material: z.string(),
-            match_score: z.number(),
+            material: z.string().trim().min(1),
+            match_score: score100,
         }),
     ),
     colorRGB: z.tuple([
@@ -57,7 +50,14 @@ export const clothingInferenceSchema = z.object({
 
     attributes: z.object({
         style: z.enum(CLOTHING_STYLES).nullable(),
-        sleeveLength,
+        sleeveLength: z.enum([
+            "sleeveless",
+            "short",
+            "three-quarter",
+            "full",
+            "not-applicable",
+            "unknown",
+        ]),
         fabric: z.enum(CLOTHING_FABRICS).nullable(),
         pattern: z.enum(CLOTHING_PATTERNS).nullable(),
         season: z.enum(CLOTHING_SEASONS).nullable(),
@@ -65,8 +65,8 @@ export const clothingInferenceSchema = z.object({
         brand: z.string().nullable(),
     }),
 
-    confidence: z.number().min(0).max(1),
-    rawPrediction,
+    confidence: z.number().finite().min(0).max(1),
+    rawPrediction: rawPredictionSchema,
     modelVersion: z.string().nullable(),
     requestId: z.string().nullable(),
     image: z.object({

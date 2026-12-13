@@ -1,76 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-    ownsImage: vi.fn(),
     createWardrobeItem: vi.fn(),
-}));
-
-vi.mock("../../src/integrations/storage/gridfs.service", () => ({
-    deleteWardrobeImage: vi.fn(),
-    saveWardrobeImage: vi.fn(),
-    wardrobeImageBelongsToOwner: mocks.ownsImage,
 }));
 
 vi.mock("../../src/modules/wardrobe/wardrobe.service", () => ({
     createWardrobeItem: mocks.createWardrobeItem,
+    WardrobeServiceError: class WardrobeServiceError extends Error {
+        statusCode: number;
+
+        constructor(message: string, statusCode: number) {
+            super(message);
+            this.statusCode = statusCode;
+        }
+    },
 }));
 
-vi.mock("../../src/modules/wardrobe-intelligence/wardrobe-intelligence.service", () => ({
-    getReviewStatus: vi.fn(),
-    inferClothingFromImage: vi.fn(),
-}));
+import { createWardrobeItemController } from "../../src/modules/wardrobe/wardrobe.controller";
 
-import { confirmClothingController } from "../../src/modules/wardrobe-intelligence/wardrobe-intelligence.controller";
+type HandlerArgs = Parameters<typeof createWardrobeItemController>;
 
-const validInference = {
+const validBody = {
     name: "Jacket",
-    category: "jacket",
+    category: "outerwear",
     color: "brown",
-    secondaryColor: null,
-    attributes: {
-        style: null,
-        sleeveLength: "full",
-        fabric: "leather",
-        pattern: "solid",
-        season: null,
-        occasion: "everyday",
-        brand: null,
-    },
-    confidence: 0.9604,
-    rawPrediction: {
-        category: "Jacket",
-        color: "Brown",
-        secondaryColor: null,
-        attributes: {
-            material: "Leather",
-            pattern: "Plain",
-            occasion: "Casual",
-            sleeve: "Full Sleeve",
-            neckline: "Unknown",
-        },
-        confidenceScores: {
-            category: 96.04,
-            pattern: 89.33,
-            occasion: 67.67,
-            material: 81.31,
-        },
-        materialMatches: [],
-        colorRGB: [108, 77, 55],
-    },
-    modelVersion: null,
-    requestId: null,
-    image: {
-        imageUrl: "https://example.com/api/wardrobe/images/test-key",
-        storageKey: "test-key",
-    },
+    style: "casual",
+    season: ["autumn"],
 };
 
-type HandlerArgs = Parameters<typeof confirmClothingController>;
-
-function makeRequest(
-    body: unknown,
-    user?: { id: string },
-): HandlerArgs[0] {
+function makeRequest(body: unknown, user?: { id: string }): HandlerArgs[0] {
     return { body, user } as unknown as HandlerArgs[0];
 }
 
@@ -85,63 +43,59 @@ function makeResponse() {
     };
 }
 
-describe("confirmClothingController", () => {
+describe("createWardrobeItemController", () => {
     beforeEach(() => {
         vi.clearAllMocks();
     });
 
     it("requires authentication", async () => {
         const { response, status } = makeResponse();
-        const next = vi.fn();
 
-        await confirmClothingController(
-            makeRequest(validInference),
+        await createWardrobeItemController(
+            makeRequest(validBody),
             response,
-            next as unknown as HandlerArgs[2],
+            vi.fn() as unknown as HandlerArgs[2],
         );
 
         expect(status).toHaveBeenCalledWith(401);
         expect(mocks.createWardrobeItem).not.toHaveBeenCalled();
     });
 
-    it("rejects an image that does not belong to the user", async () => {
-        mocks.ownsImage.mockResolvedValue(false);
-
+    it("rejects the old AI category value", async () => {
         const { response, status } = makeResponse();
-        const next = vi.fn();
 
-        await confirmClothingController(
-            makeRequest(validInference, { id: "test-user-id" }),
+        await createWardrobeItemController(
+            makeRequest({ ...validBody, category: "jacket" }, { id: "test-user" }),
             response,
-            next as unknown as HandlerArgs[2],
+            vi.fn() as unknown as HandlerArgs[2],
         );
 
-        expect(status).toHaveBeenCalledWith(404);
+        expect(status).toHaveBeenCalledWith(400);
         expect(mocks.createWardrobeItem).not.toHaveBeenCalled();
     });
 
-    it("saves an owned, validated confirmation", async () => {
-        const savedItem = { _id: "mock-item-id" };
-        mocks.ownsImage.mockResolvedValue(true);
+    it("creates a user-confirmed wardrobe item", async () => {
+        const savedItem = { id: "item-123" };
         mocks.createWardrobeItem.mockResolvedValue(savedItem);
 
         const { response, status, json } = makeResponse();
-        const next = vi.fn();
 
-        await confirmClothingController(
-            makeRequest(validInference, { id: "test-user-id" }),
+        await createWardrobeItemController(
+            makeRequest(validBody, { id: "test-user" }),
             response,
-            next as unknown as HandlerArgs[2],
+            vi.fn() as unknown as HandlerArgs[2],
         );
 
         expect(status).toHaveBeenCalledWith(201);
-        expect(json).toHaveBeenCalledWith({
-            success: true,
-            data: savedItem,
-        });
+        expect(json).toHaveBeenCalledWith(
+            expect.objectContaining({
+                success: true,
+                data: savedItem,
+            }),
+        );
         expect(mocks.createWardrobeItem).toHaveBeenCalledWith(
-            "test-user-id",
-            expect.objectContaining({ image: validInference.image }),
+            "test-user",
+            validBody,
         );
     });
 });

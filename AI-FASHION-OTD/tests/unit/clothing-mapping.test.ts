@@ -34,7 +34,7 @@ describe("mapFashionCLIPResponse", () => {
 
         const result = mapFashionCLIPResponse(response);
 
-        expect(result.category).toBe("jacket");
+        expect(result.category).toBe("outerwear");
         expect(result.color).toBe("brown");
         expect(result.secondaryColor).toBeNull();
         expect(result.attributes.fabric).toBe("leather");
