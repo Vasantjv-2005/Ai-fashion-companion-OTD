@@ -7,6 +7,7 @@ import corsMiddleware from "./config/cors";
 import wardrobeRoutes from "./modules/wardrobe/wardrobe.routes";
 import wardrobeImageRoutes from "./modules/wardrobe/wardrobe-image.routes";
 import wardrobeIntelligenceRoutes from "./modules/wardrobe-intelligence/wardrobe-intelligence.routes";
+import outfitRoutes from "./modules/outfits/outfits.routes";
 
 import { notFoundMiddleware } from "./middlewares/not-found.middleware";
 import { errorMiddleware } from "./middlewares/error.middleware";
@@ -34,6 +35,7 @@ app.get("/health", (_req, res) => {
 app.use("/api/wardrobe", wardrobeRoutes);
 app.use("/api/wardrobe", wardrobeImageRoutes);
 app.use("/api/wardrobe-intelligence", wardrobeIntelligenceRoutes);
+app.use("/api/outfits", outfitRoutes);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
