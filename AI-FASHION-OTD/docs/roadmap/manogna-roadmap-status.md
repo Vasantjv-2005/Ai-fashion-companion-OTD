@@ -39,3 +39,14 @@ Status reviewed: 13 December 2026. This records code and evidence available on t
 - The live Codespace account still has only one outerwear item. The authenticated recommendation endpoint returned HTTP 200 but zero recommendations; a live recommendation using owned compatible items remains unverified. The controlled service test covers that path without modifying the database.
 - The prior authenticated smoke checks confirmed wardrobe item creation (201), image upload (200), item image metadata update (200), and image retrieval (200, JPEG).
 - No production deployment, internal-alpha dataset, or closed-beta dataset is available in this branch environment. Production schema/version and migration approval remain team decisions.
+
+## Current recognition-to-closet contract
+
+Verified against the Manogna routes and controllers:
+
+1. `POST /api/wardrobe/recognize` accepts the authenticated multipart image field `image` and returns a mapped recognition result for user review. Recognition itself does not create a closet record.
+2. After the user edits/confirms the item, the client creates it through the authenticated `POST /api/wardrobe` wardrobe endpoint.
+3. The client can attach the image to that saved item through `POST /api/wardrobe/:id/image`; image retrieval is owner-authenticated through `GET /api/wardrobe/images/:fileId`.
+4. Recognition returns confidence and raw AI response for review. The current saved wardrobe schema does not define confidence, raw prediction, model version, or request ID fields. Keep these as review-response metadata unless the product/schema owner approves persistent provenance fields and a migration.
+
+This documents the current two-step save/image flow; a live test using compatible owned items and a product decision on persistent AI provenance are still outstanding.
