@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapFashionCLIPResponse } from "../../src/modules/wardrobe-intelligence/clothing-mapping";
+import { mapClothingCategory, mapFashionCLIPResponse } from "../../src/modules/wardrobe-intelligence/clothing-mapping";
 import type { FashionCLIPResponse } from "../../src/integrations/ai/ai.types";
 
 describe("mapFashionCLIPResponse", () => {
@@ -77,5 +77,21 @@ describe("mapFashionCLIPResponse", () => {
         expect(result.attributes.pattern).toBeNull();
         expect(result.attributes.occasion).toBeNull();
         expect(result.attributes.sleeveLength).toBe("unknown");
+    });
+});
+describe("mapClothingCategory", () => {
+    const cases: Array<[string, string]> = [
+        ["shirt", "tops"], ["tshirt", "tops"], ["top", "tops"], ["blouse", "tops"],
+        ["trousers", "bottoms"], ["jeans", "bottoms"], ["shorts", "bottoms"], ["skirt", "bottoms"],
+        ["dress", "dresses"], ["jacket", "outerwear"], ["coat", "outerwear"], ["sweater", "outerwear"],
+        ["hoodie", "outerwear"], ["suit", "outerwear"], ["shoes", "shoes"], ["accessory", "accessories"], ["other", "other"],
+    ];
+
+    it.each(cases)("maps %s to wardrobe category %s", (input, expected) => {
+        expect(mapClothingCategory(input)).toBe(expected);
+    });
+
+    it("returns null for an unsupported category", () => {
+        expect(mapClothingCategory("unknown-garment")).toBeNull();
     });
 });
