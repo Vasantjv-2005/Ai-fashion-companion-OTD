@@ -4,6 +4,11 @@ import {
     CLOTHING_CATEGORIES,
     CLOTHING_SEASONS,
     CLOTHING_STYLES,
+    CLOTHING_COLORS,
+    CLOTHING_FABRICS,
+    CLOTHING_PATTERNS,
+    CLOTHING_OCCASIONS,
+    SLEEVE_LENGTHS,
 } from "./wardrobe.types";
 
 const nameSchema = z
@@ -21,20 +26,37 @@ const colorSchema = z
 const brandSchema = z
     .string()
     .trim()
-    .max(100, "Brand must not exceed 100 characters.")
+    .max(100)
     .optional();
 
 const notesSchema = z
     .string()
     .trim()
-    .max(1000, "Notes must not exceed 1000 characters.")
+    .max(1000)
     .optional();
 
 const imageFileIdSchema = z
     .string()
     .trim()
-    .min(1, "Image file ID cannot be empty.")
+    .regex(/^[a-f\d]{24}$/i, "Invalid image file ID.")
     .optional();
+
+const seasonSchema = z
+    .array(z.enum(CLOTHING_SEASONS))
+    .min(1, "Select at least one season.")
+    .max(CLOTHING_SEASONS.length)
+    .refine(
+        (seasons) => new Set(seasons).size === seasons.length,
+        "Duplicate seasons are not allowed.",
+    );
+
+const optionalAttributes = {
+    secondaryColor: z.enum(CLOTHING_COLORS).nullable().optional(),
+    fabric: z.enum(CLOTHING_FABRICS).nullable().optional(),
+    pattern: z.enum(CLOTHING_PATTERNS).nullable().optional(),
+    occasion: z.enum(CLOTHING_OCCASIONS).nullable().optional(),
+    sleeveLength: z.enum(SLEEVE_LENGTHS).nullable().optional(),
+};
 
 export const createWardrobeItemSchema = z
     .object({
@@ -42,14 +64,8 @@ export const createWardrobeItemSchema = z
         category: z.enum(CLOTHING_CATEGORIES),
         color: colorSchema,
         style: z.enum(CLOTHING_STYLES),
-        season: z
-            .array(z.enum(CLOTHING_SEASONS))
-            .min(1, "Select at least one season.")
-            .max(CLOTHING_SEASONS.length)
-            .refine(
-                (seasons) => new Set(seasons).size === seasons.length,
-                "Duplicate seasons are not allowed.",
-            ),
+        season: seasonSchema,
+        ...optionalAttributes,
         brand: brandSchema,
         notes: notesSchema,
         imageFileId: imageFileIdSchema,
@@ -62,15 +78,8 @@ export const updateWardrobeItemSchema = z
         category: z.enum(CLOTHING_CATEGORIES).optional(),
         color: colorSchema.optional(),
         style: z.enum(CLOTHING_STYLES).optional(),
-        season: z
-            .array(z.enum(CLOTHING_SEASONS))
-            .min(1, "Select at least one season.")
-            .max(CLOTHING_SEASONS.length)
-            .refine(
-                (seasons) => new Set(seasons).size === seasons.length,
-                "Duplicate seasons are not allowed.",
-            )
-            .optional(),
+        season: seasonSchema.optional(),
+        ...optionalAttributes,
         brand: brandSchema,
         notes: notesSchema,
         imageFileId: imageFileIdSchema,
@@ -102,17 +111,14 @@ export const wardrobeListQuerySchema = z
     })
     .strict();
 
-export type CreateWardrobeItemValidated = z.infer<
-    typeof createWardrobeItemSchema
->;
+export type CreateWardrobeItemValidated =
+    z.infer<typeof createWardrobeItemSchema>;
 
-export type UpdateWardrobeItemValidated = z.infer<
-    typeof updateWardrobeItemSchema
->;
+export type UpdateWardrobeItemValidated =
+    z.infer<typeof updateWardrobeItemSchema>;
 
-export type WardrobeListQueryValidated = z.infer<
-    typeof wardrobeListQuerySchema
->;
+export type WardrobeListQueryValidated =
+    z.infer<typeof wardrobeListQuerySchema>;
 
 export function validateCreateWardrobeItem(input: unknown) {
     return createWardrobeItemSchema.safeParse(input);

@@ -9,17 +9,23 @@ function getUserId(req: Request): string | null {
     const user = (req as Request & {
         user?: { id?: string; _id?: string };
     }).user;
+
     return user?.id ?? user?._id ?? null;
 }
 
 export const recognizeClothingController: RequestHandler = async (req, res, next) => {
     const userId = getUserId(req);
+
     if (!userId) {
-        res.status(401).json({ success: false, message: "Authentication is required." });
+        res.status(401).json({
+            success: false,
+            message: "Authentication is required.",
+        });
         return;
     }
 
     const file = req.file;
+
     if (!file || file.size === 0) {
         res.status(400).json({
             success: false,
@@ -29,7 +35,11 @@ export const recognizeClothingController: RequestHandler = async (req, res, next
     }
 
     try {
-        const inference = await inferClothingFromImage(file.buffer, file.mimetype);
+        const inference = await inferClothingFromImage(
+            file.buffer,
+            file.mimetype,
+        );
+
         const validation = validateClothingInference(inference);
 
         if (!validation.success) {

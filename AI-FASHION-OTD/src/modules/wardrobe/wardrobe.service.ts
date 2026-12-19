@@ -10,17 +10,26 @@ import type {
 } from "./wardrobe.types";
 
 export class WardrobeServiceError extends Error {
-    constructor(message: string, public readonly statusCode: number) {
+    constructor(
+        message: string,
+        public readonly statusCode: number,
+    ) {
         super(message);
         this.name = "WardrobeServiceError";
     }
 }
 
 function validateId(value: string, label: string): Types.ObjectId {
-    if (!mongoose.isValidObjectId(value)) {
+    if (!/^[a-f\d]{24}$/i.test(value) ||
+        !mongoose.isValidObjectId(value)) {
         throw new WardrobeServiceError(`Invalid ${label}.`, 400);
     }
+
     return new Types.ObjectId(value);
+}
+
+function escapeRegex(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function toResponse(item: any): WardrobeItemResponse {
@@ -32,11 +41,25 @@ function toResponse(item: any): WardrobeItemResponse {
         color: item.color,
         style: item.style,
         season: item.season,
+
+        ...(item.secondaryColor !== undefined
+            ? { secondaryColor: item.secondaryColor } : {}),
+        ...(item.fabric !== undefined
+            ? { fabric: item.fabric } : {}),
+        ...(item.pattern !== undefined
+            ? { pattern: item.pattern } : {}),
+        ...(item.occasion !== undefined
+            ? { occasion: item.occasion } : {}),
+        ...(item.sleeveLength !== undefined
+            ? { sleeveLength: item.sleeveLength } : {}),
+
         ...(item.brand !== undefined ? { brand: item.brand } : {}),
         ...(item.notes !== undefined ? { notes: item.notes } : {}),
+
         ...(item.imageFileId
             ? { imageFileId: String(item.imageFileId) }
             : {}),
+
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
     };
@@ -47,7 +70,12 @@ export async function createWardrobeItem(
     input: CreateWardrobeItemInput,
 ): Promise<WardrobeItemResponse> {
     const ownerId = validateId(userId, "user ID");
-    const item = await WardrobeItem.create({ ...input, userId: ownerId });
+
+    const item = await WardrobeItem.create({
+        ...input,
+        userId: ownerId,
+    });
+
     return toResponse(item);
 }
 
@@ -57,22 +85,29 @@ export async function getWardrobeItems(
 ): Promise<PaginatedWardrobeResponse> {
     const ownerId = validateId(userId, "user ID");
     const page = Math.max(1, Math.floor(options.page ?? 1));
-    const limit = Math.min(100, Math.max(1, Math.floor(options.limit ?? 20)));
+    const limit = Math.min(
+        100,
+        Math.max(1, Math.floor(options.limit ?? 20)),
+    );
 
-    const filter: Record<string, unknown> = { userId: ownerId };
+    const filter: Record<string, unknown> = {
+        userId: ownerId,
+    };
+
     if (options.category) filter.category = options.category;
     if (options.style) filter.style = options.style;
     if (options.season) filter.season = options.season;
 
     if (options.color) {
         filter.color = {
-            $regex: options.color.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+            $regex: escapeRegex(options.color),
             $options: "i",
         };
     }
 
     if (options.search) {
-        const search = options.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const search = escapeRegex(options.search);
+
         filter.$or = [
             { name: { $regex: search, $options: "i" } },
             { brand: { $regex: search, $options: "i" } },
@@ -90,6 +125,7 @@ export async function getWardrobeItems(
             .limit(limit)
             .lean()
             .exec(),
+
         WardrobeItem.countDocuments(filter).exec(),
     ]);
 
@@ -110,11 +146,19 @@ export async function getWardrobeItemById(
 ): Promise<WardrobeItemResponse> {
     const ownerId = validateId(userId, "user ID");
     const id = validateId(itemId, "wardrobe item ID");
-    const item = await WardrobeItem.findOne({ _id: id, userId: ownerId })
-        .lean()
-        .exec();
 
-    if (!item) throw new WardrobeServiceError("Wardrobe item not found.", 404);
+    const item = await WardrobeItem.findOne({
+        _id: id,
+        userId: ownerId,
+    }).lean().exec();
+
+    if (!item) {
+        throw new WardrobeServiceError(
+            "Wardrobe item not found.",
+            404,
+        );
+    }
+
     return toResponse(item);
 }
 
@@ -127,18 +171,31 @@ export async function updateWardrobeItem(
     const id = validateId(itemId, "wardrobe item ID");
 
     if (Object.keys(input).length === 0) {
-        throw new WardrobeServiceError("Provide a field to update.", 400);
+        throw new WardrobeServiceError(
+            "Provide a field to update.",
+            400,
+        );
     }
 
     const item = await WardrobeItem.findOneAndUpdate(
-        { _id: id, userId: ownerId },
+        {
+            _id: id,
+            userId: ownerId,
+        },
         { $set: input },
-        { new: true, runValidators: true },
-    )
-        .lean()
-        .exec();
+        {
+            new: true,
+            runValidators: true,
+        },
+    ).lean().exec();
 
-    if (!item) throw new WardrobeServiceError("Wardrobe item not found.", 404);
+    if (!item) {
+        throw new WardrobeServiceError(
+            "Wardrobe item not found.",
+            404,
+        );
+    }
+
     return toResponse(item);
 }
 
@@ -148,10 +205,16 @@ export async function deleteWardrobeItem(
 ): Promise<void> {
     const ownerId = validateId(userId, "user ID");
     const id = validateId(itemId, "wardrobe item ID");
+
     const deleted = await WardrobeItem.findOneAndDelete({
         _id: id,
         userId: ownerId,
     }).exec();
 
-    if (!deleted) throw new WardrobeServiceError("Wardrobe item not found.", 404);
+    if (!deleted) {
+        throw new WardrobeServiceError(
+            "Wardrobe item not found.",
+            404,
+        );
+    }
 }

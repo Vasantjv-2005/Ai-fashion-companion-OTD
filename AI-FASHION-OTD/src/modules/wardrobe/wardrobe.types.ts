@@ -40,40 +40,48 @@ export const CLOTHING_STYLES = [
 export type ClothingStyle = (typeof CLOTHING_STYLES)[number];
 
 export const CLOTHING_COLORS = [
-    "black", "white", "gray", "navy", "blue", "light_blue", "teal",
-    "green", "olive", "yellow", "orange", "red", "burgundy", "pink",
-    "purple", "brown", "tan", "beige", "cream", "gold", "silver",
-    "multicolor",
+    "black", "white", "gray", "navy", "blue", "light_blue",
+    "teal", "green", "olive", "yellow", "orange", "red",
+    "burgundy", "pink", "purple", "brown", "tan", "beige",
+    "cream", "gold", "silver", "multicolor",
 ] as const;
+
 export type ClothingColor = (typeof CLOTHING_COLORS)[number];
 
 export const CLOTHING_FABRICS = [
-    "cotton", "denim", "wool", "linen", "silk", "leather", "suede",
-    "polyester", "nylon", "rayon", "viscose", "acrylic", "cashmere",
-    "spandex", "canvas", "rubber", "synthetic_blend", "natural_blend",
-    "other",
+    "cotton", "denim", "wool", "linen", "silk", "leather",
+    "suede", "polyester", "nylon", "rayon", "viscose",
+    "acrylic", "cashmere", "spandex", "canvas", "rubber",
+    "synthetic_blend", "natural_blend", "other",
 ] as const;
+
 export type ClothingFabric = (typeof CLOTHING_FABRICS)[number];
 
 export const CLOTHING_PATTERNS = [
-    "solid", "striped", "checked", "plaid", "polka_dot", "floral",
-    "graphic", "abstract", "animal_print", "colorblock", "other",
+    "solid", "striped", "checked", "plaid", "polka_dot",
+    "floral", "graphic", "abstract", "animal_print",
+    "colorblock", "other",
 ] as const;
+
 export type ClothingPattern = (typeof CLOTHING_PATTERNS)[number];
 
 export const CLOTHING_OCCASIONS = [
-    "everyday", "work", "business", "formal", "party", "wedding",
-    "athletic", "travel", "outdoor", "lounge",
+    "everyday", "work", "business", "formal", "party",
+    "wedding", "athletic", "travel", "outdoor", "lounge",
 ] as const;
+
 export type ClothingOccasion = (typeof CLOTHING_OCCASIONS)[number];
 
-export type SleeveLength =
-    | "sleeveless"
-    | "short"
-    | "three-quarter"
-    | "full"
-    | "not-applicable"
-    | "unknown";
+export const SLEEVE_LENGTHS = [
+    "sleeveless",
+    "short",
+    "three-quarter",
+    "full",
+    "not-applicable",
+    "unknown",
+] as const;
+
+export type SleeveLength = (typeof SLEEVE_LENGTHS)[number];
 
 export interface WardrobeItemAttributes {
     name: string;
@@ -81,16 +89,26 @@ export interface WardrobeItemAttributes {
     color: string;
     style: ClothingStyle;
     season: ClothingSeason[];
+
+    secondaryColor?: ClothingColor | null;
+    fabric?: ClothingFabric | null;
+    pattern?: ClothingPattern | null;
+    occasion?: ClothingOccasion | null;
+    sleeveLength?: SleeveLength | null;
+
     brand?: string;
     notes?: string;
     imageFileId?: Types.ObjectId | string;
 }
 
-export interface CreateWardrobeItemInput extends WardrobeItemAttributes {}
+export interface CreateWardrobeItemInput
+    extends WardrobeItemAttributes {}
 
-export type UpdateWardrobeItemInput = Partial<WardrobeItemAttributes>;
+export type UpdateWardrobeItemInput =
+    Partial<WardrobeItemAttributes>;
 
-export interface WardrobeItemResponse extends WardrobeItemAttributes {
+export interface WardrobeItemResponse
+    extends WardrobeItemAttributes {
     id: string;
     userId: string;
     createdAt: Date;
