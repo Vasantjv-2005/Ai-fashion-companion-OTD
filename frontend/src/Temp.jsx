@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import "./App.css";
 
@@ -45,22 +46,10 @@ const DESTINATIONS = [
 ];
 
 const OCCASIONS = [
-  "birthday",
-  "party",
-  "date night",
-  "wedding",
-  "reception",
-  "family function",
-  "festival",
-  "office",
-  "formal meeting",
-  "college",
-  "casual",
-  "shopping",
-  "beach vacation",
-  "travel",
-  "dinner",
-  "sports"
+  "birthday", "party", "date night", "wedding", "reception",
+  "family function", "festival", "office", "formal meeting",
+  "college", "casual", "shopping", "beach vacation", "travel",
+  "dinner", "sports"
 ];
 
 const WEATHER_OPTIONS = [
@@ -77,6 +66,14 @@ const STYLES = [
   "western", "traditional", "indo-western",
   "streetwear", "minimalist", "casual", "formal"
 ];
+
+const DEFAULT_PROFILE = {
+  preferredStyle: "western",
+  bodyShape: "Not specified",
+  favoriteColors: [],
+  preferredCategories: [],
+  comfortPreference: "Comfortable"
+};
 
 async function readResponse(response) {
   const data = await response.json().catch(() => ({}));
@@ -111,7 +108,8 @@ function getImageUrl(path) {
 }
 
 function App() {
-  // Upload and AI analysis
+  // IMAGE UPLOAD AND AI ANALYSIS
+
   const [selectedFile, setSelectedFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [analysis, setAnalysis] = useState(null);
@@ -120,19 +118,22 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Persistent Digital Closet
+  // DIGITAL CLOSET
+
   const [closet, setCloset] = useState([]);
   const [closetLoading, setClosetLoading] = useState(true);
   const [closetError, setClosetError] = useState("");
 
-  // Search and filters
+  // SEARCH AND FILTERS
+
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [colorFilter, setColorFilter] = useState("All");
   const [fabricFilter, setFabricFilter] = useState("All");
   const [patternFilter, setPatternFilter] = useState("All");
 
-  // Edit item
+  // EDIT ITEM
+
   const [editingId, setEditingId] = useState(null);
   const [editCategory, setEditCategory] = useState("Unknown");
   const [editColor, setEditColor] = useState("Unknown");
@@ -140,22 +141,79 @@ function App() {
   const [editPattern, setEditPattern] = useState("Unknown");
   const [editLoading, setEditLoading] = useState(false);
 
-  // Recommendation preferences
+  // PERSONAL STYLE PROFILE
+
+  const [profile, setProfile] = useState(() => {
+    try {
+      const savedProfile = localStorage.getItem("otd_style_profile");
+
+      if (savedProfile) {
+        return {
+          ...DEFAULT_PROFILE,
+          ...JSON.parse(savedProfile)
+        };
+      }
+    } catch (error) {
+      console.error("Could not load style profile:", error);
+    }
+
+    return { ...DEFAULT_PROFILE };
+  });
+
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  function updateProfile(field, value) {
+    setProfile(previous => ({
+      ...previous,
+      [field]: value
+    }));
+  }
+
+  function saveProfile() {
+    try {
+      localStorage.setItem(
+        "otd_style_profile",
+        JSON.stringify(profile)
+      );
+
+      setStyle(profile.preferredStyle);
+      setMessage("Your personal style profile has been saved!");
+      setError("");
+    } catch {
+      setError("Could not save your style profile.");
+    }
+  }
+
+  // RECOMMENDATION PREFERENCES
+
   const [destination, setDestination] = useState("");
   const [occasion, setOccasion] = useState("");
   const [customOccasion, setCustomOccasion] = useState("");
   const [weather, setWeather] = useState("sunny");
   const [temperature, setTemperature] = useState("28");
   const [mood, setMood] = useState("confident");
-  const [style, setStyle] = useState("western");
 
-  // Recommendation result
+  const [style, setStyle] = useState(() => {
+    try {
+      const saved = localStorage.getItem("otd_style_profile");
+
+      return saved
+        ? JSON.parse(saved).preferredStyle || "western"
+        : "western";
+    } catch {
+      return "western";
+    }
+  });
+
+  // RECOMMENDATION RESULTS
+
   const [recommendation, setRecommendation] = useState(null);
   const [recommendationLoading, setRecommendationLoading] = useState(false);
   const [recommendationError, setRecommendationError] = useState("");
   const [variation, setVariation] = useState(0);
 
-  // General messages
+  // GENERAL MESSAGES
+
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -163,9 +221,7 @@ function App() {
     loadCloset();
   }, []);
 
-  // ------------------------------------------
   // LOAD CLOSET
-  // ------------------------------------------
 
   async function loadCloset() {
     setClosetLoading(true);
@@ -191,9 +247,7 @@ function App() {
     }
   }
 
-  // ------------------------------------------
   // SELECT IMAGE
-  // ------------------------------------------
 
   function handleFileChange(event) {
     const file = event.target.files?.[0];
@@ -228,9 +282,7 @@ function App() {
 
     const reader = new FileReader();
 
-    reader.onloadend = () => {
-      setPreview(reader.result);
-    };
+    reader.onloadend = () => setPreview(reader.result);
 
     reader.onerror = () => {
       setError("Could not read the selected image.");
@@ -239,9 +291,7 @@ function App() {
     reader.readAsDataURL(file);
   }
 
-  // ------------------------------------------
   // ANALYZE IMAGE
-  // ------------------------------------------
 
   async function analyzeClothing() {
     if (!selectedFile) {
@@ -271,7 +321,7 @@ function App() {
       setColor(result.color || "Unknown");
 
       setMessage(
-        "Image analyzed. Please review the predicted category and colour before saving."
+        "Image analyzed. Review the predicted category and colour before saving."
       );
     } catch (err) {
       setError(err.message || "Could not analyze the image.");
@@ -280,9 +330,7 @@ function App() {
     }
   }
 
-  // ------------------------------------------
   // SAVE TO CLOSET
-  // ------------------------------------------
 
   async function saveToCloset() {
     if (!preview || !analysis) {
@@ -320,9 +368,7 @@ function App() {
 
       const fileInput = document.getElementById("clothing-upload");
 
-      if (fileInput) {
-        fileInput.value = "";
-      }
+      if (fileInput) fileInput.value = "";
 
       await loadCloset();
     } catch (err) {
@@ -332,9 +378,7 @@ function App() {
     }
   }
 
-  // ------------------------------------------
   // EDIT ITEM
-  // ------------------------------------------
 
   function startEditing(item) {
     setEditingId(item.id);
@@ -384,9 +428,7 @@ function App() {
     }
   }
 
-  // ------------------------------------------
   // DELETE ITEM
-  // ------------------------------------------
 
   async function deleteItem(item) {
     const confirmed = window.confirm(
@@ -433,9 +475,7 @@ function App() {
     }
   }
 
-  // ------------------------------------------
   // OUTFIT RECOMMENDATIONS
-  // ------------------------------------------
 
   async function getOutfitRecommendation(nextVariation = 0) {
     const finalOccasion =
@@ -529,17 +569,14 @@ function App() {
       }
     } catch (err) {
       setRecommendationError(
-        err.message ||
-        "Could not connect to the recommendation API."
+        err.message || "Could not connect to the recommendation API."
       );
     } finally {
       setRecommendationLoading(false);
     }
   }
 
-  // ------------------------------------------
   // FILTER CLOSET
-  // ------------------------------------------
 
   const filteredCloset = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -601,17 +638,13 @@ function App() {
         }]
       : [];
 
-  // ------------------------------------------
   // USER INTERFACE
-  // ------------------------------------------
 
   return (
     <main className="app-container">
 
       <header className="app-header">
-        <p className="eyebrow">
-          YOUR PERSONAL FASHION COMPANION
-        </p>
+        <p className="eyebrow">YOUR PERSONAL FASHION COMPANION</p>
 
         <h1>My Digital Closet</h1>
 
@@ -633,14 +666,16 @@ function App() {
         </div>
       )}
 
-      {/* IMAGE UPLOAD */}
+      {/* 1. ADD CLOTHING ITEM - FIRST */}
 
       <section className="upload-section">
-        <h2>Add Clothing to Your Closet</h2>
+        <p className="eyebrow">BUILD YOUR DIGITAL WARDROBE</p>
+
+        <h2>Add Clothing Item</h2>
 
         <p>
-          Upload an image and let AI predict its category and colour.
-          Review the result before saving it.
+          Upload an image and let AI identify its category and colour.
+          Review the result before saving it to your closet.
         </p>
 
         <label className="upload-label" htmlFor="clothing-upload">
@@ -656,7 +691,6 @@ function App() {
 
         {preview && (
           <div className="analysis-layout">
-
             <div className="preview-panel">
               <img
                 src={preview}
@@ -664,9 +698,7 @@ function App() {
                 className="preview-image"
               />
 
-              <p className="muted-text">
-                Selected image
-              </p>
+              <p className="muted-text">Selected image</p>
             </div>
 
             <div className="analysis-panel">
@@ -763,10 +795,220 @@ function App() {
         )}
       </section>
 
-      {/* OUTFIT RECOMMENDATIONS */}
+      {/* 2. COMPACT PERSONAL STYLE PROFILE - SECOND */}
+
+      <section
+        className="profile-compact"
+        style={{
+          margin: "24px 0",
+          padding: "18px 22px",
+          borderRadius: "16px",
+          background: "#fff",
+          border: "1px solid #eadfe7",
+          boxShadow: "0 4px 16px rgba(0,0,0,0.04)"
+        }}
+      >
+        <div
+          onClick={() => setProfileOpen(!profileOpen)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={e => {
+            if (e.key === "Enter" || e.key === " ") {
+              setProfileOpen(!profileOpen);
+            }
+          }}
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "12px",
+            cursor: "pointer"
+          }}
+        >
+          <div>
+            <p className="eyebrow" style={{ marginBottom: "4px" }}>
+              MAKE OTD PERSONAL
+            </p>
+
+            <h2 style={{ margin: 0, fontSize: "20px" }}>
+              My Profile ✨
+            </h2>
+
+            <p
+              className="muted-text"
+              style={{ margin: "5px 0 0", fontSize: "13px" }}
+            >
+              Style: {profile.preferredStyle} · Comfort:{" "}
+              {profile.comfortPreference}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={e => {
+              e.stopPropagation();
+              setProfileOpen(!profileOpen);
+            }}
+            style={{ whiteSpace: "nowrap" }}
+          >
+            {profileOpen ? "Close ▲" : "Edit Profile ▼"}
+          </button>
+        </div>
+
+        {profileOpen && (
+          <div
+            style={{
+              marginTop: "18px",
+              paddingTop: "16px",
+              borderTop: "1px solid rgba(22, 12, 12, 0.07)",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+              gap: "14px"
+            }}
+          >
+            <div className="form-field">
+              <label htmlFor="profile-style">
+                Preferred Fashion Style
+              </label>
+
+              <select
+                id="profile-style"
+                value={profile.preferredStyle}
+                onChange={e =>
+                  updateProfile("preferredStyle", e.target.value)
+                }
+              >
+                {STYLES.map(value => (
+                  <option key={value} value={value}>
+                    {value.replace(/\b\w/g, letter =>
+                      letter.toUpperCase()
+                    )}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="body-shape">
+                Body Shape (Optional)
+              </label>
+
+              <select
+                id="body-shape"
+                value={profile.bodyShape}
+                onChange={e =>
+                  updateProfile("bodyShape", e.target.value)
+                }
+              >
+                <option value="Not specified">Prefer not to specify</option>
+                <option value="Hourglass">Hourglass</option>
+                <option value="Pear">Pear</option>
+                <option value="Apple">Apple</option>
+                <option value="Rectangle">Rectangle</option>
+                <option value="Inverted Triangle">Inverted Triangle</option>
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="favorite-colors">
+                Favourite Colours
+              </label>
+
+              <select
+                id="favorite-colors"
+                multiple
+                value={profile.favoriteColors}
+                onChange={e =>
+                  updateProfile(
+                    "favoriteColors",
+                    Array.from(
+                      e.target.selectedOptions,
+                      option => option.value
+                    )
+                  )
+                }
+              >
+                {COLORS.filter(value => value !== "Unknown").map(value => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+
+              <small>Hold Ctrl to select multiple colours.</small>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="preferred-categories">
+                Preferred Clothing Categories
+              </label>
+
+              <select
+                id="preferred-categories"
+                multiple
+                value={profile.preferredCategories}
+                onChange={e =>
+                  updateProfile(
+                    "preferredCategories",
+                    Array.from(
+                      e.target.selectedOptions,
+                      option => option.value
+                    )
+                  )
+                }
+              >
+                {CATEGORIES.filter(value => value !== "Unknown").map(value => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+
+              <small>Hold Ctrl to select multiple categories.</small>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="comfort-preference">
+                Comfort Preference
+              </label>
+
+              <select
+                id="comfort-preference"
+                value={profile.comfortPreference}
+                onChange={e =>
+                  updateProfile("comfortPreference", e.target.value)
+                }
+              >
+                <option value="Comfortable">Comfortable</option>
+                <option value="Relaxed Fit">Relaxed Fit</option>
+                <option value="Fitted">Fitted</option>
+                <option value="Oversized">Oversized</option>
+                <option value="Elegant">Elegant</option>
+              </select>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "end"
+              }}
+            >
+              <button
+                className="primary-button"
+                onClick={saveProfile}
+                style={{ width: "100%" }}
+              >
+                Save My Profile
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 3. OUTFIT RECOMMENDATIONS */}
 
       <section className="recommendation-section">
-
         <div className="section-heading">
           <div>
             <p className="eyebrow">STYLE IT WITH AI</p>
@@ -781,7 +1023,6 @@ function App() {
         </div>
 
         <div className="recommendation-form">
-
           <div className="form-field">
             <label htmlFor="destination">
               1. Where are you going?
@@ -802,13 +1043,10 @@ function App() {
               ))}
             </datalist>
 
-            <small>
-              Choose a suggestion or type any destination.
-            </small>
+            <small>Choose a suggestion or type any destination.</small>
           </div>
 
           <div className="preference-grid">
-
             <div className="form-field">
               <label htmlFor="occasion">
                 2. What is the occasion?
@@ -850,9 +1088,7 @@ function App() {
             )}
 
             <div className="form-field">
-              <label htmlFor="weather">
-                3. What is the weather?
-              </label>
+              <label htmlFor="weather">3. What is the weather?</label>
 
               <select
                 id="weather"
@@ -868,9 +1104,7 @@ function App() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="temperature">
-                4. Temperature (°C)
-              </label>
+              <label htmlFor="temperature">4. Temperature (°C)</label>
 
               <input
                 id="temperature"
@@ -884,9 +1118,7 @@ function App() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="mood">
-                5. How do you want to feel?
-              </label>
+              <label htmlFor="mood">5. How do you want to feel?</label>
 
               <select
                 id="mood"
@@ -902,9 +1134,7 @@ function App() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="style">
-                6. Choose your personal style
-              </label>
+              <label htmlFor="style">6. Choose your personal style</label>
 
               <select
                 id="style"
@@ -920,7 +1150,6 @@ function App() {
                 ))}
               </select>
             </div>
-
           </div>
 
           <button
@@ -953,7 +1182,6 @@ function App() {
 
         {recommendation && !recommendationLoading && (
           <div className="recommendation-result">
-
             <h3>
               Your Outfit for {recommendation.destination || destination}
             </h3>
@@ -1018,18 +1246,10 @@ function App() {
 
                           <div className="recommendation-card-content">
                             <h4>{item.category || "Clothing item"}</h4>
+                            <p>Color: {item.color || "Unknown"}</p>
 
-                            <p>
-                              Color: {item.color || "Unknown"}
-                            </p>
-
-                            {item.fabric && (
-                              <p>Fabric: {item.fabric}</p>
-                            )}
-
-                            {item.pattern && (
-                              <p>Pattern: {item.pattern}</p>
-                            )}
+                            {item.fabric && <p>Fabric: {item.fabric}</p>}
+                            {item.pattern && <p>Pattern: {item.pattern}</p>}
                           </div>
                         </article>
                       ))}
@@ -1062,10 +1282,9 @@ function App() {
         )}
       </section>
 
-      {/* DIGITAL CLOSET */}
+      {/* 4. DIGITAL CLOSET */}
 
       <section className="closet-section">
-
         <div className="section-heading">
           <div>
             <h2>My Wardrobe</h2>
@@ -1086,7 +1305,6 @@ function App() {
         </div>
 
         <div className="closet-controls">
-
           <input
             type="search"
             placeholder="Search category, colour, fabric..."
@@ -1150,7 +1368,6 @@ function App() {
               </option>
             ))}
           </select>
-
         </div>
 
         {closetLoading ? (
@@ -1185,10 +1402,8 @@ function App() {
           </div>
         ) : (
           <div className="closet-grid">
-
             {filteredCloset.map(item => (
               <article className="closet-card" key={item.id}>
-
                 {item.image_path ? (
                   <img
                     src={getImageUrl(item.image_path)}
@@ -1205,7 +1420,6 @@ function App() {
                 )}
 
                 <div className="closet-card-content">
-
                   {editingId === item.id ? (
                     <>
                       <div className="form-field">
@@ -1292,13 +1506,8 @@ function App() {
 
                       <p>Colour: {item.color || "Unknown"}</p>
 
-                      {item.fabric && (
-                        <p>Fabric: {item.fabric}</p>
-                      )}
-
-                      {item.pattern && (
-                        <p>Pattern: {item.pattern}</p>
-                      )}
+                      {item.fabric && <p>Fabric: {item.fabric}</p>}
+                      {item.pattern && <p>Pattern: {item.pattern}</p>}
 
                       {item.confidence != null && (
                         <p className="muted-text">
@@ -1324,11 +1533,9 @@ function App() {
                       </div>
                     </>
                   )}
-
                 </div>
               </article>
             ))}
-
           </div>
         )}
       </section>
