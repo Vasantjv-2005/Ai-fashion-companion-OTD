@@ -47,6 +47,8 @@ jobs:
       - run: flutter analyze
       - run: flutter test
         if: ${{ !cancelled() }}
+      - name: Exercise configured account providers with a loopback test server
+        run: flutter test --dart-define=OTD_API_BASE_URL=https://otd.invalid/api test/account_api_test.dart
       - run: flutter build apk --debug
         if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@v4
