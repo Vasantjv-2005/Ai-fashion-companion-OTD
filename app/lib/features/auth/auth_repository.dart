@@ -120,11 +120,7 @@ class AccountRepository extends AuthRepository {
       throw const AccountError('Configure a valid HTTPS API address.');
     }
     return AccountRepository(Dio(BaseOptions(
-      baseUrl: uri.toString().replaceFirst(RegExp(r'/+ = Provider<AuthRepository>((ref) {
-  if (Endpoints.live) return AccountRepository.configured();
-  return MockAuthRepository();
-});
-), ''),
+      baseUrl: uri.toString().replaceFirst(RegExp(r'/+$'), ''),
       followRedirects: false,
       connectTimeout: const Duration(seconds: 12),
       receiveTimeout: const Duration(seconds: 20),
