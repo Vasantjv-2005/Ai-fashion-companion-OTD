@@ -245,5 +245,10 @@ class AccountRepository extends AuthRepository {
 }
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  if (Endpoints.live) {
+    final account = AccountRepository.configured();
+    ref.onDispose(() => account._http.close(force: true));
+    return account;
+  }
   return MockAuthRepository();
 });
