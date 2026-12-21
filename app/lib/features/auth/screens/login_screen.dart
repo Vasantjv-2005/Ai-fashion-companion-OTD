@@ -1,3 +1,4 @@
+import '../../../core/api/endpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,8 +16,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: 'alexa@fashionotd.com');
-  final _passwordController = TextEditingController(text: 'fashion1234');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
   @override
@@ -31,7 +32,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     final success = await ref.read(authNotifierProvider.notifier).login(
           email: _emailController.text.trim(),
-          password: _passwordController.text.trim(),
+          password: _passwordController.text,
         );
 
     if (success && mounted) {
@@ -104,6 +105,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 32),
 
                 // Error Banner
+                if (!Endpoints.live)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 16),
+                    child: Text('Offline demo • Use sample details only. This build does not connect to your web account.'),
+                  ),
                 if (authState.errorMessage != null) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
