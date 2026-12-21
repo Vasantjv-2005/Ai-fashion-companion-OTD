@@ -1,0 +1,80 @@
+name: OTD Phase 1
+on:
+  push:
+    branches: [Balaji-phase1]
+    paths: ['app/**', 'web/**', '.github/workflows/phase1.yml']
+permissions:
+  contents: read
+concurrency:
+  group: phase1-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+        if: ${{ !cancelled() }}
+      - run: flutter build apk --debug
+        if: ${{ !cancelled() }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('app/build/app/outputs/flutter-apk/app-debug.apk') != '' }}
+        with:
+          name: otd-debug
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Prepare missing iOS runner in CI only
+        run: |
+          if [ ! -d ios ]; then
+            flutter create --no-pub --platforms=ios --org com.otd --project-name fashion_companion_app "$RUNNER_TEMP/scaffold"
+            cp -R "$RUNNER_TEMP/scaffold/ios" ios
+            plutil -replace CFBundleDisplayName -string OTD ios/Runner/Info.plist
+            plutil -insert NSCameraUsageDescription -string 'Take photos of clothes for your wardrobe.' ios/Runner/Info.plist
+            plutil -insert NSPhotoLibraryUsageDescription -string 'Choose clothing photos for your wardrobe.' ios/Runner/Info.plist
+          fi
+      - run: flutter pub get
+      - run: flutter build ios --simulator --debug
