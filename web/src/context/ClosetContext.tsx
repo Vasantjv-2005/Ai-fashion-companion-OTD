@@ -1,3 +1,5 @@
+import { apiClient, API_BASE_URL } from '../services/api';
+import { getSessionEpoch } from '../services/authSession';
 import React, { createContext, useContext, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { subscribeAuthSessionEvents } from '../services/authSession';
@@ -252,6 +254,7 @@ export function checkGarmentInCloset(
 }
 
 interface ClosetContextType {
+  syncWardrobe: () => Promise<string>;
   profile: UserProfile;
   updateProfile: (newProfile: Partial<UserProfile>) => void;
   closet: ClosetItem[];
@@ -672,6 +675,100 @@ export const ClosetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ? { ...prev, profile: { ...prev.profile, ...newProfile } }
         : prev
     );
+  };
+
+  const syncing = useRef(false);
+  const syncWardrobe = async (): Promise<string> => {
+    if (!ownerUserId || syncing.current) throw new Error('Sign in or wait for the current sync.');
+    syncing.current = true;
+    const generation = scopeGenerationRef.current;
+    const epoch = getSessionEpoch();
+    const guard = () => {
+      if (generation !== scopeGenerationRef.current || epoch !== getSessionEpoch() ||
+          activeScopeIdRef.current !== targetScopeId) throw new Error('Session changed');
+    };
+    type Row = {
+      id: string; userId: string; name: string; category: string; brand?: string;
+      color: string; style: string; season: ClosetItem['season']; createdAt: string;
+      imageFileId?: string;
+    };
+    const mapRow = (row: Row): ClosetItem => {
+      if (row.userId !== ownerUserId || !row.id || !row.name || !row.color) {
+        throw new Error('Unexpected wardrobe response');
+      }
+      const category = row.category === 'shoes' ? 'footwear' : row.category;
+      return {
+        id: 'account_' + row.id, name: row.name, color: row.color, brand: row.brand ?? '',
+        category: category === 'tops' || category === 'bottoms' || category === 'outerwear' ||
+          category === 'footwear' ? category : 'accessories',
+        subType: row.category, season: row.season, fit: 'Regular',
+        formality: row.style === 'formal' ? 4 : row.style === 'casual' ? 1 : 3,
+        icon: category === 'footwear' ? '👟' : '👕', createdAt: row.createdAt,
+        ...(row.imageFileId ? {imageUrl: API_BASE_URL + '/wardrobe/images/' + encodeURIComponent(row.imageFileId)} : {}),
+      };
+    };
+    const key = (item: ClosetItem) => JSON.stringify([
+      item.name, item.color, item.category, item.brand,
+    ].map(value => (value ?? '').trim().toLowerCase()));
+    try {
+      const remote = new Map<string, ClosetItem>();
+      for (let page = 1; ; page++) {
+        guard();
+        const result = await apiClient.get<{success: boolean; data: Row[]; pagination: {page: number; totalPages: number}}>(
+          '/wardrobe', {params: {page, limit: 100}}
+        );
+        guard();
+        if (!result.success || result.pagination?.page !== page || !Number.isInteger(result.pagination.totalPages)) {
+          throw new Error('Unexpected wardrobe page');
+        }
+        for (const row of result.data) {
+          const item = mapRow(row);
+          remote.set(item.id, item);
+        }
+        if (page >= result.pagination.totalPages) break;
+      }
+      const keys = new Map(Array.from(remote.values(), item => [key(item), item.id]));
+      const linked = new Map<string, string>();
+      let sent = 0;
+      for (const item of activeWorkspace.closet) {
+        if (!item.id.startsWith('custom_') || item.isArchived) continue;
+        guard();
+        let id = keys.get(key(item));
+        if (!id) {
+          const result = await apiClient.post<{success: boolean; data: Row}>('/wardrobe', {
+            name: item.name, brand: item.brand, color: item.color,
+            category: item.category === 'footwear' ? 'shoes' : item.category,
+            style: item.formality >= 4 ? 'formal' : item.formality >= 3 ? 'smart-casual' : 'casual',
+            season: item.season?.length ? item.season : ['all-season'],
+          });
+          guard();
+          if (!result.success) throw new Error('Upload failed');
+          const created = mapRow(result.data);
+          id = created.id;
+          remote.set(id, created);
+          keys.set(key(item), id);
+          sent++;
+        }
+        linked.set(item.id, id);
+      }
+      guard();
+      setWorkspace(prev => {
+        if (prev.scopeId !== targetScopeId) return prev;
+        const remaining = new Map(remote);
+        const local = prev.closet.map(item => {
+          const id = linked.get(item.id) ?? item.id;
+          const match = remaining.get(id);
+          if (!match) return item;
+          remaining.delete(id);
+          // Preserve local edits, archive state and device-only photos.
+          return {...item, id, imageUrl: item.imageUrl || match.imageUrl};
+        });
+        return {...prev, closet: [...remaining.values(), ...local]};
+      });
+      return sent + ' uploaded · ' + remote.size + ' in account';
+    } finally {
+      syncing.current = false;
+    }
   };
 
   const addClosetItem = (item: Omit<ClosetItem, 'id'>) => {
@@ -1276,6 +1373,7 @@ export const ClosetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         profile: activeWorkspace.profile,
         updateProfile,
         closet: activeWorkspace.closet,
+        syncWardrobe,
         addClosetItem,
         deleteClosetItem,
         updateClosetItem,
