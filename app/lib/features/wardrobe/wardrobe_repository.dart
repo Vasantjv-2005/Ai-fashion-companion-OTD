@@ -1,3 +1,6 @@
+import '../../core/api/endpoints.dart';
+import '../auth/auth_repository.dart';
+import '../auth/auth_state_provider.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -429,7 +432,149 @@ class MockWardrobeRepository implements WardrobeRepository {
   }
 }
 
+// Express stores garment metadata. Device paths, cost and wear history stay local.
+class AccountWardrobe implements WardrobeRepository {
+  final AccountRepository account;
+  final int _epoch;
+  final String owner;
+  AccountWardrobe(this.account, this.owner) : _epoch = account.epoch;
+
+  String _key(String id) => 'otd:wardrobe:$owner:$id';
+  String _path(String id) {
+    if (!RegExp(r'^[a-fA-F0-9]{24}$').hasMatch(id)) {
+      throw const AccountError('Invalid wardrobe ID.');
+    }
+    return '/wardrobe/$id';
+  }
+
+  Map<String, dynamic> _payload(WardrobeItem item) {
+    final seasons = ['spring', 'summer', 'autumn', 'winter']
+        .where((s) => item.season.toLowerCase().contains(s)).toList();
+    return {
+      'name': item.name,
+      'brand': item.brand,
+      'color': item.color,
+      'category': switch (item.category) {
+        GarmentCategory.footwear => 'shoes',
+        GarmentCategory.onePiece => 'dresses',
+        _ => item.category.name,
+      },
+      'style': item.formality >= 4 ? 'formal' : item.formality >= 3 ? 'smart-casual' : 'casual',
+      'season': seasons.isEmpty ? ['all-season'] : seasons,
+    };
+  }
+
+  String _id(dynamic row) {
+    if (row is! Map || row['userId'] != owner || row['id'] is! String) {
+      throw const AccountError('Unexpected wardrobe response.');
+    }
+    final id = row['id'] as String;
+    _path(id);
+    return id;
+  }
+
+  WardrobeItem _decode(dynamic row, SharedPreferences prefs) {
+    final id = _id(row);
+    final extra = jsonDecode(prefs.getString(_key(id)) ?? '{}') as Map<String, dynamic>;
+    final file = row['imageFileId'];
+    final category = switch (row['category']) {
+      'shoes' => GarmentCategory.footwear,
+      'dresses' => GarmentCategory.onePiece,
+      'bottoms' => GarmentCategory.bottoms,
+      'outerwear' => GarmentCategory.outerwear,
+      'tops' => GarmentCategory.tops,
+      _ => GarmentCategory.accessories,
+    };
+    return WardrobeItem(
+      id: id, name: row['name'], color: row['color'], brand: row['brand'] ?? '',
+      category: category, subType: extra['subType'] ?? row['category'],
+      formality: row['style'] == 'formal' ? 4 : row['style'] == 'casual' ? 1 : 3,
+      season: (row['season'] as List).join(' / '),
+      imageUrl: file is String && file.isNotEmpty
+          ? '${Endpoints.baseUrl}/wardrobe/images/${Uri.encodeComponent(file)}'
+          : extra['imageUrl'] ?? '',
+      addedDate: DateTime.parse(row['createdAt']),
+      fabric: extra['fabric'] ?? '', fit: extra['fit'] ?? 'Regular',
+      icon: extra['icon'] ?? '👔', timesWorn: extra['timesWorn'] ?? 0,
+      purchasePrice: (extra['purchasePrice'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  @override
+  Future<List<WardrobeItem>> getWardrobeItems() async {
+    final prefs = await SharedPreferences.getInstance();
+    final result = <String, WardrobeItem>{};
+    for (var page = 1; ; page++) {
+      final body = await account.request(_epoch, 'GET', Endpoints.wardrobe,
+          query: {'page': page, 'limit': 100});
+      if (body['success'] != true || body['pagination']['page'] != page) {
+        throw const AccountError('Invalid wardrobe page.');
+      }
+      for (final row in body['data'] as List) {
+        final item = _decode(row, prefs);
+        result[item.id] = item;
+      }
+      if (page >= (body['pagination']['totalPages'] as int)) break;
+    }
+    return result.values.toList();
+  }
+
+  @override
+  Future<WardrobeItem?> getWardrobeItemById(String id) async {
+    final body = await account.request(_epoch, 'GET', _path(id));
+    return _decode(body['data'], await SharedPreferences.getInstance());
+  }
+
+  Future<void> _save(WardrobeItem item, bool create) async {
+    final payload = _payload(item);
+    if (!create) {
+      // Preserve server-only categories and styles if the user didn't edit them.
+      final original = await getWardrobeItemById(item.id);
+      if (original?.category == item.category) payload.remove('category');
+      if (original?.formality == item.formality) payload.remove('style');
+    }
+    final body = await account.request(_epoch, create ? 'POST' : 'PATCH',
+        create ? Endpoints.wardrobe : _path(item.id), data: payload);
+    final id = _id(body['data']);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key(id), jsonEncode({
+      'imageUrl': item.imageUrl, 'purchasePrice': item.purchasePrice,
+      'timesWorn': item.timesWorn, 'fabric': item.fabric, 'fit': item.fit,
+      'icon': item.icon, 'subType': item.subType,
+    }));
+  }
+
+  @override
+  Future<void> addWardrobeItem(WardrobeItem item) => _save(item, true);
+  @override
+  Future<void> updateWardrobeItem(WardrobeItem item) => _save(item, false);
+  @override
+  Future<void> deleteWardrobeItem(String id) async {
+    await account.request(_epoch, 'DELETE', _path(id));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_key(id));
+  }
+
+  @override
+  Future<void> incrementWearCount(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final extra = jsonDecode(prefs.getString(_key(id)) ?? '{}') as Map<String, dynamic>;
+    extra['timesWorn'] = (extra['timesWorn'] as int? ?? 0) + 1;
+    await prefs.setString(_key(id), jsonEncode(extra));
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    // Never replace an account wardrobe with demo garments.
+  }
+}
+
 final wardrobeRepositoryProvider = Provider<WardrobeRepository>((ref) {
+  final auth = ref.watch(authRepositoryProvider);
+  if (auth is AccountRepository) {
+    final owner = ref.watch(authNotifierProvider.select((value) => value.state.user?.id));
+    return AccountWardrobe(auth, owner ?? '');
+  }
   return MockWardrobeRepository();
 });
 
@@ -441,12 +586,13 @@ class WardrobeNotifier extends StateNotifier<AsyncValue<List<WardrobeItem>>> {
   }
 
   Future<void> loadItems() async {
+    if (!mounted) return;
     try {
       state = const AsyncValue.loading();
       final items = await _repo.getWardrobeItems();
-      state = AsyncValue.data(items);
+      if (mounted) state = AsyncValue.data(items);
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      if (mounted) state = AsyncValue.error(e, st);
     }
   }
 
