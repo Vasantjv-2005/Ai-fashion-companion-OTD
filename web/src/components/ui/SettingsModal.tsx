@@ -1,3 +1,5 @@
+import { useCloset } from '../../context/ClosetContext';
+import { useAuth } from '../../hooks/useAuth';
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Moon, Sun, Ruler, Bell, RotateCcw, LogOut, Check, Sliders, AlertTriangle } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
@@ -56,6 +58,21 @@ const SettingsModalDialog: React.FC<Omit<SettingsModalProps, 'isOpen'>> = ({
   signOutLabel = 'Sign Out',
 }) => {
   const { theme, toggleTheme } = useTheme();
+  const { isAuthenticated } = useAuth();
+  const { syncWardrobe } = useCloset();
+  const [busy, setBusy] = useState(false);
+  const [syncMessage, setSyncMessage] = useState('');
+  const syncItems = async () => {
+    setBusy(true);
+    setSyncMessage('Connecting to your wardrobe…');
+    try {
+      setSyncMessage(await syncWardrobe());
+    } catch {
+      setSyncMessage('Sync interrupted. Some items may have uploaded. Check your connection and retry.');
+    } finally {
+      setBusy(false);
+    }
+  };
   const initialSettings = loadStoredSettings();
   const [measurementUnit, setMeasurementUnit] = useState<'metric' | 'imperial'>(initialSettings.measurementUnit);
   const [notifyWeather, setNotifyWeather] = useState(initialSettings.notifyWeather);
@@ -261,6 +278,19 @@ const SettingsModalDialog: React.FC<Omit<SettingsModalProps, 'isOpen'>> = ({
 
         {/* Settings options list */}
         <div className="py-4 space-y-5 text-xs max-h-[60vh] overflow-y-auto pr-1">
+          {isAuthenticated && (
+            <section className="space-y-2 border-b border-current/10 pb-4">
+              <h4 className="font-semibold text-[var(--text-heading)] text-sm">Account wardrobe</h4>
+              <p className="text-[var(--text-muted)] leading-relaxed">
+                Import new items and upload active pieces you added here. Photos, edits and deletions stay on this device. Matching items are skipped.
+              </p>
+              <button type="button" disabled={busy} onClick={syncItems}
+                className="rounded-full border border-current px-4 py-2 font-semibold disabled:opacity-60">
+                {busy ? 'Syncing…' : 'Sync new items'}
+              </button>
+              <p role="status">{syncMessage}</p>
+            </section>
+          )}
           {/* Appearance / Theme */}
           <div className="flex flex-col min-[380px]:flex-row min-[380px]:items-center justify-between gap-2.5">
             <div className="min-w-0">
