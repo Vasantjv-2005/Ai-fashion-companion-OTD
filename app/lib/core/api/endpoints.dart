@@ -1,13 +1,16 @@
 class Endpoints {
   static const String baseUrl = String.fromEnvironment(
     'OTD_API_BASE_URL',
-    defaultValue: 'http://localhost:5000/api/v1',
+    defaultValue: 'http://localhost:5000/api',
   );
 
+  static const bool live = bool.hasEnvironment('OTD_API_BASE_URL');
+
   // Auth
+  static const String logout = '/auth/logout';
   static const String register = '/auth/register';
   static const String login = '/auth/login';
-  static const String refreshToken = '/auth/refresh-token';
+  static const String refreshToken = '/auth/refresh';
   static const String profile = '/profile';
 
   // Wardrobe
