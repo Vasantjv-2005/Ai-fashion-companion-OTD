@@ -1,3 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fashion_companion_app/core/api/endpoints.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -65,6 +67,16 @@ void main() {
   tearDown(() async {
     http.close(force: true);
     await server.close(force: true);
+  });
+
+  test('build configuration selects a matching pair of repositories', () async {
+    final container = ProviderContainer();
+    final selected = container.read(authRepositoryProvider);
+    expect(selected, Endpoints.live ? isA<AccountRepository>() : isA<MockAuthRepository>());
+    final wardrobe = container.read(wardrobeRepositoryProvider);
+    expect(wardrobe, Endpoints.live ? isA<AccountWardrobe>() : isA<MockWardrobeRepository>());
+    await Future<void>.delayed(Duration.zero);
+    container.dispose();
   });
 
   test('login rotates an expired session once, pages through items and signs out', () async {
