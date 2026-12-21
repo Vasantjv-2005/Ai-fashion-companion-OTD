@@ -148,11 +148,13 @@ class AuthNotifier extends ChangeNotifier {
       }
       final onboardingDone = prefs.getBool(_onboardingKey(res.user)) ?? false;
 
-      // Update user profile provider
-      final currentProfile = _ref.read(userProfileProvider);
-      _ref.read(userProfileProvider.notifier).updateProfile(
-            currentProfile.copyWith(name: res.user.name),
-          );
+      if (_repository is MockAuthRepository) {
+        // Update user profile provider
+        final currentProfile = _ref.read(userProfileProvider);
+        _ref.read(userProfileProvider.notifier).updateProfile(
+              currentProfile.copyWith(name: res.user.name),
+            );
+      }
 
       _setState(
         _state.copyWith(
@@ -191,11 +193,13 @@ class AuthNotifier extends ChangeNotifier {
       }
       await prefs.setBool(_onboardingKey(res.user), false);
 
-      // Initialize profile with real name
-      final currentProfile = _ref.read(userProfileProvider);
-      _ref.read(userProfileProvider.notifier).updateProfile(
-            currentProfile.copyWith(name: name),
-          );
+      if (_repository is MockAuthRepository) {
+        // Initialize profile with real name
+        final currentProfile = _ref.read(userProfileProvider);
+        _ref.read(userProfileProvider.notifier).updateProfile(
+              currentProfile.copyWith(name: name),
+            );
+      }
 
       _setState(
         _state.copyWith(
