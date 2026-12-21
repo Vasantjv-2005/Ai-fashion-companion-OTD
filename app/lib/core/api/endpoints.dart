@@ -1,5 +1,8 @@
 class Endpoints {
-  static const String baseUrl = 'http://localhost:5000/api/v1';
+  static const String baseUrl = String.fromEnvironment(
+    'OTD_API_BASE_URL',
+    defaultValue: 'http://localhost:5000/api/v1',
+  );
 
   // Auth
   static const String register = '/auth/register';
@@ -31,3 +34,4 @@ class Endpoints {
   // Shopping
   static const String shoppingRecommendations = '/shopping/recommendations';
 }
+
