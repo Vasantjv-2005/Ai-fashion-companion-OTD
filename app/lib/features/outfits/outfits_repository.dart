@@ -1,3 +1,5 @@
+import '../../core/api/endpoints.dart';
+import '../auth/auth_state_provider.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,12 +9,14 @@ import '../wardrobe/wardrobe_repository.dart';
 
 // User Profile Provider
 class UserProfileNotifier extends StateNotifier<UserProfile> {
-  static const String _keyProfile = 'otd_user_profile';
+  final String _keyProfile;
+  static const String _defaultKey = 'otd_user_profile';
 
-  UserProfileNotifier()
-      : super(
-          const UserProfile(
-            name: 'Alexa',
+  UserProfileNotifier([String scope = '', String name = 'Alexa'])
+      : _keyProfile = _defaultKey + scope,
+        super(
+          UserProfile(
+            name: name,
             city: 'Mumbai',
             height: "5'10\" (178 cm)",
             bodyShape: 'Rectangle',
@@ -33,6 +37,7 @@ class UserProfileNotifier extends StateNotifier<UserProfile> {
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
       final str = prefs.getString(_keyProfile);
       if (str != null) {
         state = UserProfile.fromJson(jsonDecode(str) as Map<String, dynamic>);
@@ -51,20 +56,24 @@ class UserProfileNotifier extends StateNotifier<UserProfile> {
 
 final userProfileProvider =
     StateNotifierProvider<UserProfileNotifier, UserProfile>((ref) {
-  return UserProfileNotifier();
+  if (!Endpoints.live) return UserProfileNotifier();
+  final user = ref.watch(authNotifierProvider.select((value) => value.state.user));
+  return UserProfileNotifier(':${user?.id ?? 'guest'}', user?.name ?? '');
 });
 
 // Recent Looks Provider (Persists history across app restarts)
 class RecentLooksNotifier extends StateNotifier<List<OutfitRecommendation>> {
-  static const String _keyRecentLooks = 'otd_recent_looks';
+  final String _keyRecentLooks;
+  static const String _defaultKey = 'otd_recent_looks';
 
-  RecentLooksNotifier() : super([]) {
+  RecentLooksNotifier([String scope = '']) : _keyRecentLooks = _defaultKey + scope, super([]) {
     _loadFromPrefs();
   }
 
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
       final data = prefs.getString(_keyRecentLooks);
       if (data != null) {
         final List<dynamic> list = jsonDecode(data);
@@ -96,20 +105,24 @@ class RecentLooksNotifier extends StateNotifier<List<OutfitRecommendation>> {
 
 final recentLooksProvider =
     StateNotifierProvider<RecentLooksNotifier, List<OutfitRecommendation>>((ref) {
-  return RecentLooksNotifier();
+  if (!Endpoints.live) return RecentLooksNotifier();
+  final user = ref.watch(authNotifierProvider.select((value) => value.state.user));
+  return RecentLooksNotifier(':${user?.id ?? 'guest'}');
 });
 
 // Saved Looks Provider
 class SavedLooksNotifier extends StateNotifier<List<OutfitRecommendation>> {
-  static const String _keySavedLooks = 'otd_saved_looks';
+  final String _keySavedLooks;
+  static const String _defaultKey = 'otd_saved_looks';
 
-  SavedLooksNotifier() : super([]) {
+  SavedLooksNotifier([String scope = '']) : _keySavedLooks = _defaultKey + scope, super([]) {
     _loadFromPrefs();
   }
 
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
       final data = prefs.getString(_keySavedLooks);
       if (data != null) {
         final List<dynamic> list = jsonDecode(data);
@@ -148,7 +161,9 @@ class SavedLooksNotifier extends StateNotifier<List<OutfitRecommendation>> {
 
 final savedLooksProvider =
     StateNotifierProvider<SavedLooksNotifier, List<OutfitRecommendation>>((ref) {
-  return SavedLooksNotifier();
+  if (!Endpoints.live) return SavedLooksNotifier();
+  final user = ref.watch(authNotifierProvider.select((value) => value.state.user));
+  return SavedLooksNotifier(':${user?.id ?? 'guest'}');
 });
 
 // Outfit Curation & Modification State
