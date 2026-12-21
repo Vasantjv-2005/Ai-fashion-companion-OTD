@@ -1,3 +1,6 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import '../../core/api/endpoints.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth_models.dart';
 
@@ -87,6 +90,161 @@ extension StringExtension on String {
   String capitalize() {
     if (isEmpty) return this;
     return '${this[0].toUpperCase()}${substring(1)}';
+  }
+}
+
+class AccountError implements Exception {
+  final String message;
+  const AccountError(this.message);
+  @override
+  String toString() => message;
+}
+
+// Native sessions stay in memory. Never persist live credentials in preferences.
+class AccountRepository extends AuthRepository {
+  final Dio _http;
+  AuthResponse? _session;
+  Future<void>? _refreshing;
+  int _epoch = 0;
+  int get epoch => _epoch;
+  void Function()? onExpired;
+
+  AccountRepository(this._http);
+
+  static AccountRepository configured() {
+    final uri = Uri.tryParse(Endpoints.baseUrl);
+    final local = uri != null && const ['localhost', '127.0.0.1', '10.0.2.2'].contains(uri.host);
+    if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty ||
+        uri.hasQuery || uri.hasFragment ||
+        !(uri.scheme == 'https' || (kDebugMode && local && uri.scheme == 'http'))) {
+      throw const AccountError('Configure a valid HTTPS API address.');
+    }
+    return AccountRepository(Dio(BaseOptions(
+      baseUrl: uri.toString().replaceFirst(RegExp(r'/+ = Provider<AuthRepository>((ref) {
+  if (Endpoints.live) return AccountRepository.configured();
+  return MockAuthRepository();
+});
+), ''),
+      followRedirects: false,
+      connectTimeout: const Duration(seconds: 12),
+      receiveTimeout: const Duration(seconds: 20),
+    )));
+  }
+
+  Future<AuthResponse> _authenticate(String path, Map<String, String> data) async {
+    final attempt = ++_epoch;
+    _session = null;
+    try {
+      final response = await _http.post<dynamic>(path, data: data);
+      final result = _parse(response);
+      if (attempt != _epoch) throw const AccountError('Sign-in cancelled.');
+      return _session = result;
+    } on DioException catch (e) {
+      throw AccountError(switch (e.response?.statusCode) {
+        400 => 'Check your name, email and password.',
+        401 => 'Incorrect email or password.',
+        409 => 'An account already exists for this email.',
+        429 => 'Too many attempts. Please wait and retry.',
+        _ => 'Cannot reach the OTD service. Please try again.',
+      });
+    }
+  }
+
+  AuthResponse _parse(Response<dynamic> response) {
+    const invalid = AccountError('Incomplete OTD session response.');
+    final body = response.data;
+    if (body is! Map || body['success'] != true || body['user'] is! Map<String, dynamic>) {
+      throw invalid;
+    }
+    final user = AuthUser.fromJson(body['user'] as Map<String, dynamic>);
+    final access = body['accessToken'];
+    final refresh = response.headers['set-cookie']
+        ?.map((line) => RegExp(r'^refreshToken=([^;]+)').firstMatch(line)?.group(1))
+        .whereType<String>().firstOrNull;
+    if (user.id.isEmpty || user.email.isEmpty || access is! String ||
+        access.trim().isEmpty || refresh == null) {
+      throw invalid;
+    }
+    return AuthResponse(user: user, tokens: AuthTokens(accessToken: access, refreshToken: refresh));
+  }
+
+  @override
+  Future<AuthResponse> login({required String email, required String password}) =>
+      _authenticate(Endpoints.login, {'email': email.trim(), 'password': password});
+
+  @override
+  Future<AuthResponse> register({required String name, required String email, required String password}) =>
+      _authenticate(Endpoints.register, {'name': name.trim(), 'email': email.trim(), 'password': password});
+
+  @override
+  Future<AuthUser?> currentUser() async => _session?.user;
+
+  Future<void> _rotate(AuthResponse old) async {
+    try {
+      final response = await _http.post<dynamic>(Endpoints.refreshToken,
+          data: {'refreshToken': old.tokens.refreshToken});
+      final next = _parse(response);
+      if (next.user.id != old.user.id) throw const AccountError('Session changed.');
+      if (identical(_session, old)) _session = next;
+    } on DioException catch (e) {
+      if ([400, 401, 403].contains(e.response?.statusCode)) _expire(old);
+      throw const AccountError('Unable to refresh session. Please retry or sign in.');
+    } on AccountError {
+      _expire(old);
+      rethrow;
+    }
+  }
+
+  void _expire(AuthResponse old) {
+    if (!identical(_session, old)) return;
+    _session = null;
+    _epoch++;
+    onExpired?.call();
+  }
+
+  Future<dynamic> request(int owner, String method, String path,
+      {Map<String, dynamic>? data, Map<String, dynamic>? query}) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final current = _session;
+      if (current == null || owner != _epoch) break;
+      try {
+        final response = await _http.request<dynamic>(path, data: data, queryParameters: query,
+            options: Options(method: method, headers: {'Authorization': 'Bearer ${current.tokens.accessToken}'}));
+        if (owner != _epoch) break;
+        return response.data;
+      } on DioException catch (e) {
+        if (e.response?.statusCode != 401) {
+          throw const AccountError('Wardrobe request failed. Please try again.');
+        }
+        if (attempt == 1) {
+          _expire(current);
+          break;
+        }
+        if (identical(_session, current)) {
+          final pending = _refreshing ??= _rotate(current);
+          try {
+            await pending;
+          } finally {
+            if (identical(_refreshing, pending)) _refreshing = null;
+          }
+        }
+      }
+    }
+    throw const AccountError('Please sign in again.');
+  }
+
+  @override
+  Future<void> logout() async {
+    final old = _session;
+    _epoch++;
+    _session = null;
+    _refreshing = null;
+    if (old == null) return;
+    try {
+      await _http.post<dynamic>(Endpoints.logout, data: {'refreshToken': old.tokens.refreshToken});
+    } on DioException {
+      // Local sign-out must still succeed when the server is offline.
+    }
   }
 }
 
