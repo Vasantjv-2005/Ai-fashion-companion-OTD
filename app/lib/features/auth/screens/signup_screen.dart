@@ -1,3 +1,4 @@
+import '../../../core/api/endpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -34,7 +35,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     final success = await ref.read(authNotifierProvider.notifier).register(
           name: _nameController.text.trim(),
           email: _emailController.text.trim(),
-          password: _passwordController.text.trim(),
+          password: _passwordController.text,
         );
 
     if (success && mounted) {
@@ -102,6 +103,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 const SizedBox(height: 32),
 
                 // Error Banner
+                if (!Endpoints.live)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 16),
+                    child: Text('Offline demo • Use sample details only. This build does not connect to your web account.'),
+                  ),
                 if (authState.errorMessage != null) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
