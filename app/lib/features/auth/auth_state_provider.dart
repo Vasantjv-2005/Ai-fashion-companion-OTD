@@ -61,8 +61,25 @@ class AuthNotifier extends ChangeNotifier {
   static const String _keyOnboardingDone = 'otd_onboarding_done';
 
   AuthNotifier(this._ref, this._repository) {
+    final repo = _repository;
+    if (repo is AccountRepository) {
+      repo.onExpired = () => _setState(const AuthSessionState(
+        isInitialized: true, errorMessage: 'Session expired. Please sign in again.',
+      ));
+    }
     _initSession();
   }
+
+  @override
+  void dispose() {
+    final repo = _repository;
+    if (repo is AccountRepository) repo.onExpired = null;
+    super.dispose();
+  }
+
+  String _onboardingKey(AuthUser user) => _repository is AccountRepository
+      ? 'otd_onboarding_done:${user.id}'
+      : _keyOnboardingDone;
 
   void _setState(AuthSessionState newState) {
     _state = newState;
@@ -72,6 +89,10 @@ class AuthNotifier extends ChangeNotifier {
   Future<void> _initSession() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_repository is AccountRepository) {
+        _setState(const AuthSessionState(isInitialized: true));
+        return;
+      }
       final userJson = prefs.getString(_keyUser);
       final tokensJson = prefs.getString(_keyTokens);
       final onboardingDone = prefs.getBool(_keyOnboardingDone) ?? false;
@@ -116,13 +137,16 @@ class AuthNotifier extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
+    if (_state.isLoading) return false;
     _setState(_state.copyWith(isLoading: true, clearError: true));
     try {
       final res = await _repository.login(email: email, password: password);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_keyUser, jsonEncode(res.user.toJson()));
-      await prefs.setString(_keyTokens, jsonEncode(res.tokens.toJson()));
-      final onboardingDone = prefs.getBool(_keyOnboardingDone) ?? false;
+      if (_repository is MockAuthRepository) {
+        await prefs.setString(_keyUser, jsonEncode(res.user.toJson()));
+        await prefs.setString(_keyTokens, jsonEncode(res.tokens.toJson()));
+      }
+      final onboardingDone = prefs.getBool(_onboardingKey(res.user)) ?? false;
 
       // Update user profile provider
       final currentProfile = _ref.read(userProfileProvider);
@@ -144,7 +168,7 @@ class AuthNotifier extends ChangeNotifier {
       _setState(
         _state.copyWith(
           isLoading: false,
-          errorMessage: 'Invalid credentials. Please verify your email and password.',
+          errorMessage: e is AccountError ? e.message : 'Invalid credentials. Please verify your email and password.',
         ),
       );
       return false;
@@ -156,13 +180,16 @@ class AuthNotifier extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
+    if (_state.isLoading) return false;
     _setState(_state.copyWith(isLoading: true, clearError: true));
     try {
       final res = await _repository.register(name: name, email: email, password: password);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_keyUser, jsonEncode(res.user.toJson()));
-      await prefs.setString(_keyTokens, jsonEncode(res.tokens.toJson()));
-      await prefs.setBool(_keyOnboardingDone, false);
+      if (_repository is MockAuthRepository) {
+        await prefs.setString(_keyUser, jsonEncode(res.user.toJson()));
+        await prefs.setString(_keyTokens, jsonEncode(res.tokens.toJson()));
+      }
+      await prefs.setBool(_onboardingKey(res.user), false);
 
       // Initialize profile with real name
       final currentProfile = _ref.read(userProfileProvider);
@@ -184,7 +211,7 @@ class AuthNotifier extends ChangeNotifier {
       _setState(
         _state.copyWith(
           isLoading: false,
-          errorMessage: 'Account creation failed. Please try again.',
+          errorMessage: e is AccountError ? e.message : 'Account creation failed. Please try again.',
         ),
       );
       return false;
@@ -193,7 +220,10 @@ class AuthNotifier extends ChangeNotifier {
 
   Future<void> completeOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyOnboardingDone, true);
+    final user = _state.user;
+    if (user == null) return;
+    await prefs.setBool(_onboardingKey(user), true);
+    if (_state.user != user) return;
 
     _setState(
       _state.copyWith(
