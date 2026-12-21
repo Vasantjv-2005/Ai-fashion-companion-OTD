@@ -343,6 +343,8 @@ function App() {
     setMessage("");
 
     try {
+      const attributes = analysis.attributes || {};
+
       const response = await fetch(`${API}/clothing-items`, {
         method: "POST",
         headers: {
@@ -351,8 +353,8 @@ function App() {
         body: JSON.stringify({
           category,
           color,
-          fabric: "Unknown",
-          pattern: "Unknown",
+          fabric: attributes.material || "Unknown",
+          pattern: attributes.pattern || "Unknown",
           confidence: analysis.confidence ?? null,
           image_path: preview
         })
@@ -666,7 +668,7 @@ function App() {
         </div>
       )}
 
-      {/* 1. ADD CLOTHING ITEM - FIRST */}
+      {/* 1. ADD CLOTHING ITEM */}
 
       <section className="upload-section">
         <p className="eyebrow">BUILD YOUR DIGITAL WARDROBE</p>
@@ -714,29 +716,93 @@ function App() {
                 </button>
               ) : (
                 <>
-                  <h3>
-                    Predicted Category: {analysis.category || "Unknown"}
-                  </h3>
+                  <p className="muted-text">
+                    Recognition source: {analysis.recognition_source || "OTD AI"}
+                  </p>
 
-                  {analysis.confidence != null && (
-                    <p className="muted-text">
-                      Category similarity score:{" "}
-                      {Number(analysis.confidence).toFixed(2)}%
-                    </p>
-                  )}
+                  <div className="ai-result-card">
+                    <div className="ai-result-item">
+                      <span>Detected Category</span>
+                      <strong>{analysis.category || "Unknown"}</strong>
+                      {analysis.confidence != null && (
+                        <small>
+                          Similarity: {Number(analysis.confidence).toFixed(2)}%
+                        </small>
+                      )}
+                    </div>
 
-                  {analysis.color_confidence != null && (
-                    <p className="muted-text">
-                      Colour estimate clarity:{" "}
-                      {Number(analysis.color_confidence).toFixed(2)}%
-                    </p>
-                  )}
+                    <div className="ai-result-item">
+                      <span>Primary Colour</span>
+                      <strong>{analysis.color || "Unknown"}</strong>
+                      {analysis.color_confidence != null && (
+                        <small>
+                          Clarity: {Number(analysis.color_confidence).toFixed(2)}%
+                        </small>
+                      )}
+                    </div>
+
+                    <div className="ai-result-item">
+                      <span>Secondary Colour</span>
+                      <strong>{analysis.secondary_color || "Not detected"}</strong>
+                    </div>
+
+                    <div className="ai-result-item">
+                      <span>Material</span>
+                      <strong>{analysis.attributes?.material || "Unknown"}</strong>
+                      {analysis.confidence_scores?.material != null && (
+                        <small>
+                          Match: {Number(analysis.confidence_scores.material).toFixed(2)}%
+                        </small>
+                      )}
+                    </div>
+
+                    <div className="ai-result-item">
+                      <span>Pattern</span>
+                      <strong>{analysis.attributes?.pattern || "Unknown"}</strong>
+                      {analysis.confidence_scores?.pattern != null && (
+                        <small>
+                          Match: {Number(analysis.confidence_scores.pattern).toFixed(2)}%
+                        </small>
+                      )}
+                    </div>
+
+                    <div className="ai-result-item">
+                      <span>Occasion</span>
+                      <strong>{analysis.attributes?.occasion || "Unknown"}</strong>
+                      {analysis.confidence_scores?.occasion != null && (
+                        <small>
+                          Match: {Number(analysis.confidence_scores.occasion).toFixed(2)}%
+                        </small>
+                      )}
+                    </div>
+
+                    <div className="ai-result-item">
+                      <span>Sleeve</span>
+                      <strong>{analysis.attributes?.sleeve || "Unknown"}</strong>
+                    </div>
+
+                    <div className="ai-result-item">
+                      <span>Neckline</span>
+                      <strong>{analysis.attributes?.neckline || "Unknown"}</strong>
+                    </div>
+                  </div>
+
+                  {Array.isArray(analysis.material_matches) &&
+                    analysis.material_matches.length > 0 && (
+                      <div className="material-matches">
+                        <h4>Material Matches</h4>
+                        {analysis.material_matches.map((entry, index) => (
+                          <p key={`${entry.material}-${index}`}>
+                            {entry.material}: {Number(entry.match_score).toFixed(2)}%
+                          </p>
+                        ))}
+                      </div>
+                    )}
 
                   {Array.isArray(analysis.alternatives) &&
                     analysis.alternatives.length > 0 && (
                       <div className="muted-text">
                         <strong>Other possible categories:</strong>
-
                         {analysis.alternatives.map((entry, index) => (
                           <p key={`${entry.category}-${index}`}>
                             {entry.category} — {entry.score}%
@@ -745,11 +811,12 @@ function App() {
                       </div>
                     )}
 
-                  <div className="form-field">
-                    <label htmlFor="correct-category">
-                      Review Category
-                    </label>
+                  <p className="muted-text">
+                    AI predictions are suggestions. Please review the category and colour before saving.
+                  </p>
 
+                  <div className="form-field">
+                    <label htmlFor="correct-category">Review Category</label>
                     <select
                       id="correct-category"
                       value={category}
@@ -764,10 +831,7 @@ function App() {
                   </div>
 
                   <div className="form-field">
-                    <label htmlFor="correct-color">
-                      Review Colour
-                    </label>
-
+                    <label htmlFor="correct-color">Review Colour</label>
                     <select
                       id="correct-color"
                       value={color}
@@ -795,7 +859,7 @@ function App() {
         )}
       </section>
 
-      {/* 2. COMPACT PERSONAL STYLE PROFILE - SECOND */}
+      {/* 2. PERSONAL STYLE PROFILE */}
 
       <section
         className="profile-compact"

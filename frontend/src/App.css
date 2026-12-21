@@ -601,3 +601,53 @@ button:disabled {
     width: 100%;
   }
 }
+
+/* FashionCLIP AI Recognition Results */
+
+.ai-result-card {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.ai-result-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px;
+  background: #fff8fc;
+  border: 1px solid #eadfe7;
+  border-radius: 12px;
+}
+
+.ai-result-item span {
+  font-size: 12px;
+  color: #777;
+}
+
+.ai-result-item strong {
+  font-size: 15px;
+  color: #29212a;
+}
+
+.ai-result-item small {
+  font-size: 12px;
+  color: #777;
+}
+
+.material-matches {
+  margin: 15px 0;
+  padding: 14px;
+  background: #faf7f9;
+  border-radius: 12px;
+}
+
+.material-matches h4 {
+  margin-top: 0;
+}
+
+.material-matches p {
+  margin: 6px 0;
+  font-size: 13px;
+}

@@ -1,3 +1,4 @@
+import httpx
 import base64
 import itertools
 import threading
@@ -949,6 +950,7 @@ def health():
 # 12. AI IMAGE ANALYSIS
 # ==========================================================
 
+
 @app.post("/analyze-clothing")
 async def analyze_clothing(file: UploadFile = File(...)):
     allowed_types = {
@@ -978,35 +980,123 @@ async def analyze_clothing(file: UploadFile = File(...)):
                 detail="Image size must be below 10 MB."
             )
 
-        image = prepare_image(contents)
-        model = load_classifier()
+        # Primary AI: Kundana FashionCLIP
+        try:
+            async with httpx.AsyncClient(timeout=180.0) as client:
 
-        (
-            category,
-            confidence,
-            alternatives,
-            confidence_margin,
-            confidence_level
-        ) = predict_category(image, model)
+                response = await client.post(
+                    "http://127.0.0.1:8001/predict",
+                    files={
+                        "file": (
+                            file.filename or "clothing.jpg",
+                            contents,
+                            file.content_type
+                        )
+                    }
+                )
 
-        color, color_confidence = predict_color(image, category=category)
+                response.raise_for_status()
+                result = response.json()
 
-        return {
-            "status": "success",
-            "analysis": {
-                "category": category,
-                "color": color,
-                "confidence": confidence,
-                "color_confidence": color_confidence,
-                "confidence_type": (
-                    "CLIP relative ranking score; not a calibrated probability"
-                ),
-                "confidence_level": confidence_level,
-                "confidence_margin": confidence_margin,
-                "needs_confirmation": confidence_level == "Low",
-                "alternatives": alternatives
+            if result.get("status") != "success":
+                raise ValueError("FashionCLIP recognition failed.")
+
+            data = result["data"]
+
+            category = data["category"]
+            color = data["color"]
+
+            confidence_scores = data.get(
+                "confidenceScores", {}
+            )
+
+            confidence = float(
+                confidence_scores.get("category", 0)
+            )
+
+            confidence_level = (
+                "High" if confidence >= 80
+                else "Medium" if confidence >= 60
+                else "Low"
+            )
+
+            return {
+                "status": "success",
+                "analysis": {
+                    "category": category,
+                    "color": color,
+                    "confidence": confidence,
+                    "color_confidence": None,
+                    "confidence_type": (
+                        "FashionCLIP match score; "
+                        "not a calibrated probability"
+                    ),
+                    "confidence_level": confidence_level,
+                    "confidence_margin": None,
+                    "needs_confirmation": True,
+                    "alternatives": [],
+
+                    # Additional FashionCLIP information
+                    "secondary_color": data.get(
+                        "secondaryColor"
+                    ),
+                    "attributes": data.get(
+                        "attributes", {}
+                    ),
+                    "confidence_scores": confidence_scores,
+                    "material_matches": data.get(
+                        "materialMatches", []
+                    ),
+                    "color_rgb": data.get("colorRGB"),
+                    "recognition_source": "Kundana FashionCLIP"
+                }
             }
-        }
+
+        except Exception as ai_error:
+
+            print(
+                "FashionCLIP unavailable. "
+                "Using existing CLIP fallback:",
+                ai_error
+            )
+
+            # Fallback: existing OTD CLIP model
+            image = prepare_image(contents)
+            model = load_classifier()
+
+            (
+                category,
+                confidence,
+                alternatives,
+                confidence_margin,
+                confidence_level
+            ) = predict_category(image, model)
+
+            color, color_confidence = predict_color(
+                image,
+                category=category
+            )
+
+            return {
+                "status": "success",
+                "analysis": {
+                    "category": category,
+                    "color": color,
+                    "confidence": confidence,
+                    "color_confidence": color_confidence,
+                    "confidence_type": (
+                        "CLIP relative ranking score; "
+                        "not a calibrated probability"
+                    ),
+                    "confidence_level": confidence_level,
+                    "confidence_margin": confidence_margin,
+                    "needs_confirmation": (
+                        confidence_level == "Low"
+                    ),
+                    "alternatives": alternatives,
+                    "recognition_source": "Existing OTD CLIP"
+                }
+            }
 
     except HTTPException:
         raise
