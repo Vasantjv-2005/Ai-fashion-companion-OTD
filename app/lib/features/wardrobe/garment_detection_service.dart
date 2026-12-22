@@ -1,3 +1,5 @@
+import 'dart:io';
+import '../auth/auth_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../shared/models/fashion_models.dart';
 
@@ -114,6 +116,45 @@ class MockGarmentDetectionService implements GarmentDetectionService {
   }
 }
 
+DetectedGarment manualGarment(String path) => DetectedGarment(
+  category: GarmentCategory.tops, colour: 'Unspecified', type: 'Garment',
+  sleeve: 'Unspecified', material: 'Unspecified', fit: 'Regular',
+  formality: 3, confidence: -1, imagePath: path,
+);
+
+class AccountDetection implements GarmentDetectionService {
+  final AccountRepository account;
+  AccountDetection(this.account);
+
+  @override
+  Future<DetectedGarment> detectGarment(String imagePath) async {
+    final owner = account.epoch;
+    final file = File(imagePath);
+    if (await file.length() > 5 * 1024 * 1024) {
+      throw const AccountError('Image too large.');
+    }
+    final row = await account.recognize(owner, await file.readAsBytes());
+    final type = row['category'] as String;
+    final category = switch (type) {
+      'trousers' || 'jeans' || 'shorts' || 'skirt' => GarmentCategory.bottoms,
+      'shoes' => GarmentCategory.footwear,
+      'dress' => GarmentCategory.onePiece,
+      'jacket' || 'coat' || 'suit' => GarmentCategory.outerwear,
+      'accessory' => GarmentCategory.accessories,
+      _ => GarmentCategory.tops,
+    };
+    final styles = row['style'] as List? ?? [];
+    return manualGarment(imagePath).copyWith(
+      category: category, type: type, colour: row['color'] as String?,
+      material: row['material'] as String?,
+      formality: styles.contains('formal') ? 4 : styles.contains('casual') ? 1 : 3,
+      confidence: (row['confidence'] as num).toDouble(),
+    );
+  }
+}
+
 final garmentDetectionServiceProvider = Provider<GarmentDetectionService>((ref) {
+  final auth = ref.watch(authRepositoryProvider);
+  if (auth is AccountRepository) return AccountDetection(auth);
   return MockGarmentDetectionService();
 });
