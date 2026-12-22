@@ -26,39 +26,21 @@ class LuxuryImage extends StatelessWidget {
     final colors = OtdColors.of(context);
 
     Widget image;
+    final requested = width;
+    final pixels = requested != null && requested.isFinite && requested > 0
+        ? (requested * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(160, 1200).toInt()
+        : 900;
 
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       image = CachedNetworkImage(
         imageUrl: imageUrl,
+        memCacheWidth: pixels,
+        fadeInDuration: const Duration(milliseconds: 150),
+        fadeOutDuration: Duration.zero,
         width: width,
         height: height,
         fit: fit,
-        placeholder: (context, url) => Container(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            color: colors.cardElevated,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                colors.card,
-                colors.cardElevated,
-                colors.card,
-              ],
-            ),
-          ),
-          child: Center(
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(colors.accent),
-              ),
-            ),
-          ),
-        ),
+        placeholder: (context, url) => Container(width: width, height: height, color: colors.cardElevated),
         errorWidget: (context, url, error) => _buildFallback(colors),
       );
     } else if (imageUrl.startsWith('assets/')) {
@@ -75,6 +57,7 @@ class LuxuryImage extends StatelessWidget {
       if (file.existsSync()) {
         image = Image.file(
           file,
+          cacheWidth: pixels,
           width: width,
           height: height,
           fit: fit,
