@@ -198,7 +198,7 @@ class AccountRepository extends AuthRepository {
     onExpired?.call();
   }
 
-  Future<String> uploadPhoto(int owner, String itemId, List<int> bytes) async {
+  FormData _imageForm(List<int> bytes, {bool recognition = false}) {
     if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
       throw const AccountError('Choose an image up to 5 MB.');
     }
@@ -209,11 +209,24 @@ class AccountRepository extends AuthRepository {
         : matches([137, 80, 78, 71, 13, 10, 26, 10]) ? 'png'
         : matches('RIFF'.codeUnits) && matches('WEBP'.codeUnits, 8) ? 'webp' : null;
     if (type == null) throw const AccountError('Use a JPEG, PNG or WebP photo.');
+    return FormData.fromMap({
+      if (recognition) 'minimumConfidence': '0',
+      'image': MultipartFile.fromBytes(bytes, filename: 'garment.$type',
+          contentType: DioMediaType('image', type)),
+    });
+  }
+
+  Future<Map<String, dynamic>> recognize(int owner, List<int> bytes) async {
+    final result = await request(owner, 'POST', '/wardrobe/recognize',
+        multipart: () => _imageForm(bytes, recognition: true));
+    final predictions = result['data']['predictions'] as List;
+    if (predictions.isEmpty) throw const AccountError('No garment detected.');
+    return predictions.first as Map<String, dynamic>;
+  }
+
+  Future<String> uploadPhoto(int owner, String itemId, List<int> bytes) async {
     final result = await request(owner, 'POST', '/wardrobe/$itemId/image',
-        multipart: () => FormData.fromMap({
-          'image': MultipartFile.fromBytes(bytes, filename: 'garment.$type',
-              contentType: DioMediaType('image', type)),
-        }));
+        multipart: () => _imageForm(bytes));
     if (result['success'] != true || result['data']['itemId'] != itemId) {
       throw const AccountError('Photo upload was not confirmed.');
     }
