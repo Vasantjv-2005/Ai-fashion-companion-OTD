@@ -213,14 +213,8 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
                 children: [
                   Icon(Iconsax.location, size: 20, color: colors.accent),
                   const SizedBox(width: 10),
-                  Text(
-                    'Use current location',
-                    style: OtdTokens.bodyMedium(
-                      color: colors.textPrimary,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
-                  const Spacer(),
+                  Expanded(child: Text('Nearby', style: OtdTokens.bodyMedium(
+                    color: colors.textPrimary, weight: FontWeight.w600))),
                   Icon(Icons.arrow_forward_ios, size: 14, color: colors.textMuted),
                 ],
               ),
@@ -229,8 +223,7 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
 
           const SizedBox(height: 22),
 
-          // Venue Category Filter Tabs
-          Row(
+          Wrap(runSpacing: 8,
             children: [
               _buildVenueTabChip(0, 'Recent', colors),
               const SizedBox(width: 8),
@@ -547,10 +540,7 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
+                Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: 8, children: [Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -576,8 +566,7 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
 
                 const SizedBox(height: 16),
 
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                Wrap(crossAxisAlignment: WrapCrossAlignment.end, runSpacing: 6,
                   children: [
                     Text(
                       '${weather?.temperature ?? 24}°C',
@@ -604,8 +593,7 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
                 Divider(color: colors.border),
                 const SizedBox(height: 12),
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                Wrap(alignment: WrapAlignment.spaceAround, spacing: 10, runSpacing: 12,
                   children: [
                     _buildWeatherStat(
                       Iconsax.drop,
@@ -672,25 +660,13 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: colors.border),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(Iconsax.clock, size: 20, color: colors.accent),
-                    const SizedBox(width: 10),
-                    Text(
-                      state.selectedTime,
-                      style: OtdTokens.bodyMedium(
-                        color: colors.textPrimary,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-                DropdownButtonHideUnderline(
+            child: Row(children: [
+                  Icon(Iconsax.clock, size: 20, color: colors.accent),
+                  const SizedBox(width: 10),
+                  Expanded(child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: state.selectedTime,
+                        isExpanded: true,
                     icon: Icon(Icons.keyboard_arrow_down, color: colors.textMuted),
                     dropdownColor: colors.card,
                     items: ['12:30 PM', '4:00 PM', '7:00 PM', '8:00 PM', '9:30 PM']
@@ -710,8 +686,8 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
                       }
                     },
                   ),
-                ),
-              ],
+                )),
+                  ],
             ),
           ),
 
