@@ -37,7 +37,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
       case 2:
         return 'Smart Casual';
       case 3:
-        return 'Elevated Date';
+        return 'Elevated Social';
       case 4:
         return 'Sartorial Tailored';
       case 5:
@@ -427,6 +427,24 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     final colors = OtdColors.of(context);
     final wardrobeAsync = ref.watch(wardrobeProvider);
     final selectedCategory = ref.watch(selectedCategoryProvider);
+    final terms = _searchQuery.split(RegExp(r'\s+')).where((term) => term.isNotEmpty).toList();
+    final filtering = selectedCategory != null || _selectedFormality != null || terms.isNotEmpty;
+    final results = (wardrobeAsync.asData?.value ?? const <WardrobeItem>[]).where((item) {
+      if (selectedCategory != null && item.category != selectedCategory) return false;
+      if (_selectedFormality != null && item.formality != _selectedFormality) return false;
+      if (terms.isEmpty) return true;
+      final details = [item.name, item.brand, item.color, item.subType, item.fabric,
+        item.category.name, item.season, item.fit].join(' ').toLowerCase();
+      return terms.every(details.contains);
+    }).toList();
+    void clearFilters() {
+      _searchController.clear();
+      ref.read(selectedCategoryProvider.notifier).state = null;
+      setState(() {
+        _searchQuery = '';
+        _selectedFormality = null;
+      });
+    }
 
     return Scaffold(
       backgroundColor: colors.canvas,
@@ -454,96 +472,59 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Sub-tag and action row
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'DIGITAL CLOSET MATRIX',
-                          style: OtdTokens.caption(
-                            color: colors.accent,
-                            weight: FontWeight.w700,
-                          ).copyWith(letterSpacing: 2.0),
-                        ),
-                        Row(
-                          children: [
-                            // Search toggle icon
-                            IconButton(
-                              icon: Icon(
-                                _isSearchVisible ? Icons.search_off : Iconsax.search_normal_1,
-                                size: 20,
-                                color: colors.textPrimary,
-                              ),
-                              onPressed: () {
-                                setState(() {
-                                  _isSearchVisible = !_isSearchVisible;
-                                  if (!_isSearchVisible) {
-                                    _searchController.clear();
-                                    _searchQuery = '';
-                                  }
-                                });
-                              },
-                            ),
-                            // View Mode Toggle (Grid vs Sectioned)
-                            IconButton(
-                              icon: Icon(
-                                _isSectionedView ? Iconsax.grid_3 : Iconsax.row_vertical,
-                                size: 20,
-                                color: colors.accent,
-                              ),
-                              tooltip: _isSectionedView ? 'Switch to Grid View' : 'Switch to Sectioned View',
-                              onPressed: () {
-                                setState(() => _isSectionedView = !_isSectionedView);
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-
-                    // Main Title & Items Count
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _isSectionedView ? 'Your Closet' : 'Your Digital Closet',
-                          style: OtdTokens.headingMedium(color: colors.textPrimary, weight: FontWeight.w700),
-                        ),
-                        wardrobeAsync.maybeWhen(
-                          data: (items) => Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: colors.card,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: colors.border),
-                            ),
-                            child: Text(
-                              '${items.length} PIECES',
-                              style: OtdTokens.caption(
-                                color: colors.accent,
-                                weight: FontWeight.w700,
-                              ).copyWith(letterSpacing: 1.0),
-                            ),
+                        Expanded(child: Text('Your closet',
+                          style: OtdTokens.headingMedium(color: colors.textPrimary, weight: FontWeight.w700))),
+                        // Search toggle icon
+                        IconButton(
+                          tooltip: _isSearchVisible ? 'Close search' : 'Search closet',
+                          icon: Icon(
+                            _isSearchVisible ? Icons.search_off : Iconsax.search_normal_1,
+                            size: 20,
+                            color: colors.textPrimary,
                           ),
-                          orElse: () => const SizedBox.shrink(),
+                          onPressed: () {
+                            setState(() {
+                              _isSearchVisible = !_isSearchVisible;
+                              if (!_isSearchVisible) {
+                                _searchController.clear();
+                                _searchQuery = '';
+                              }
+                            });
+                          },
+                        ),
+                        // View Mode Toggle (Grid vs Sectioned)
+                        IconButton(
+                          icon: Icon(
+                            _isSectionedView ? Iconsax.grid_3 : Iconsax.row_vertical,
+                            size: 20,
+                            color: colors.accent,
+                          ),
+                          tooltip: _isSectionedView ? 'Switch to Grid View' : 'Switch to Sectioned View',
+                          onPressed: () {
+                            setState(() => _isSectionedView = !_isSectionedView);
+                          },
                         ),
                       ],
-                    ),
+                      ),
                     const SizedBox(height: 12),
 
                     // Expandable Search Omnibar
                     if (_isSearchVisible) ...[
                       TextField(
+                        autofocus: true,
+                        textInputAction: TextInputAction.search,
                         controller: _searchController,
                         onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
                         style: OtdTokens.bodyMedium(color: colors.textPrimary),
                         decoration: InputDecoration(
-                          hintText: 'Search by brand, garment, color...',
+                          hintText: 'Name, brand or color',
                           prefixIcon: Icon(Iconsax.search_normal_1, size: 18, color: colors.accent),
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear, size: 16),
+                                  tooltip: 'Clear search',
                                   onPressed: () {
                                     _searchController.clear();
                                     setState(() => _searchQuery = '');
@@ -599,15 +580,53 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                             isSelected: selectedCategory == GarmentCategory.outerwear,
                             onTap: () => ref.read(selectedCategoryProvider.notifier).state = GarmentCategory.outerwear,
                           ),
+                        const SizedBox(width: 8),
+                        OtdChip(
+                          label: 'One-piece',
+                          isSelected: selectedCategory == GarmentCategory.onePiece,
+                          onTap: () => ref.read(selectedCategoryProvider.notifier).state = GarmentCategory.onePiece,
+                        ),
                         ],
                       ),
                     ),
+                  Wrap(
+                    spacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      PopupMenuButton<int>(
+                        tooltip: 'Filter by formality',
+                        initialValue: _selectedFormality ?? 0,
+                        onSelected: (tier) => setState(() => _selectedFormality = tier == 0 ? null : tier),
+                        itemBuilder: (_) => [
+                          const PopupMenuItem(value: 0, child: Text('All levels')),
+                          for (var tier = 1; tier <= 5; tier++)
+                            PopupMenuItem(value: tier, child: Text(_getFormalityLabel(tier))),
+                        ],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.tune, size: 18, color: colors.accent),
+                            const SizedBox(width: 6),
+                            Flexible(child: Text(_selectedFormality == null ? 'Formality' : _getFormalityLabel(_selectedFormality!),
+                              style: OtdTokens.label(color: colors.textPrimary))),
+                            const Icon(Icons.expand_more, size: 18),
+                          ]),
+                        ),
+                      ),
+                      if (wardrobeAsync.hasValue)
+                        Semantics(liveRegion: true, child: Text(
+                          '${results.length} ${results.length == 1 ? 'piece' : 'pieces'}',
+                          style: OtdTokens.bodySmall(color: colors.textSecondary))),
+                      if (filtering)
+                        TextButton(onPressed: clearFilters, child: const Text('Clear filters')),
+                    ],
+                  ),
                   ],
                 ),
               ),
             ),
 
-            // Content: Either Sectioned View (Screen 16) or 3-Column Grid View (Screen 13)
+            // Content: Either Sectioned View (Screen 16) or adaptive grid (Screen 13)
             wardrobeAsync.when(
               loading: () => const SliverFillRemaining(
                 child: Center(
@@ -624,26 +643,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                 ),
               ),
               data: (allItems) {
-                var filtered = selectedCategory == null
-                    ? allItems
-                    : allItems.where((item) => item.category == selectedCategory).toList();
-
-                if (_selectedFormality != null) {
-                  filtered = filtered.where((item) => item.formality == _selectedFormality).toList();
-                }
-
-                if (_searchQuery.isNotEmpty) {
-                  filtered = filtered.where((item) {
-                    final target = '${item.name} ${item.brand} ${item.color} ${item.subType} ${item.fabric}'.toLowerCase();
-                    return target.contains(_searchQuery);
-                  }).toList();
-                }
-
-                // If user toggled Sectioned View and no specific single category is selected
-                if (_isSectionedView && selectedCategory == null && _searchQuery.isEmpty) {
-                  return _buildSectionedView(context, allItems, colors);
-                }
-
+                final filtered = results;
                 // Empty state
                 if (filtered.isEmpty) {
                   return SliverFillRemaining(
@@ -657,17 +657,18 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                             Icon(Iconsax.folder_open, size: 52, color: colors.textMuted.withValues(alpha: 0.5)),
                             const SizedBox(height: 16),
                             Text(
-                              'No pieces found',
+                              allItems.isEmpty ? 'Your closet is empty' : 'No matching pieces',
+                              textAlign: TextAlign.center,
                               style: OtdTokens.headingSmall(color: colors.textPrimary),
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Add your first item to build your digital wardrobe.',
+                              allItems.isEmpty ? 'Add your first piece to get started.' : 'Try another name, color or filter.',
                               textAlign: TextAlign.center,
                               style: OtdTokens.bodySmall(color: colors.textSecondary),
                             ),
                             const SizedBox(height: 20),
-                            OtdButton(
+                            if (allItems.isEmpty) OtdButton(
                               text: 'Add a Piece',
                               icon: const Icon(Iconsax.add, size: 18, color: Colors.white),
                               onPressed: () => context.push('/closet/add'),
@@ -679,7 +680,9 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                   );
                 }
 
-                // Screen 13: 3-column Grid View
+                if (_isSectionedView && selectedCategory == null) {
+                  return _buildSectionedView(context, filtered, colors);
+                }
                 return SliverPadding(
                   padding: const EdgeInsets.fromLTRB(
                     OtdTokens.screenPaddingH,
@@ -688,8 +691,8 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                     90,
                   ),
                   sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: (MediaQuery.sizeOf(context).width / 160).floor().clamp(2, 6).toInt(),
                       crossAxisSpacing: 10,
                       mainAxisSpacing: 12,
                       childAspectRatio: 0.62,
@@ -775,7 +778,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                     style: OtdTokens.caption(
                       color: colors.accent,
                       weight: FontWeight.w700,
-                    ).copyWith(fontSize: 8.5, letterSpacing: 0.8),
+                    ).copyWith(fontSize: 10, letterSpacing: 0.8),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -811,12 +814,14 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     final bottoms = items.where((i) => i.category == GarmentCategory.bottoms).toList();
     final shoes = items.where((i) => i.category == GarmentCategory.footwear).toList();
     final outerwear = items.where((i) => i.category == GarmentCategory.outerwear).toList();
+    final onePiece = items.where((i) => i.category == GarmentCategory.onePiece).toList();
     final accessories = items.where((i) => i.category == GarmentCategory.accessories).toList();
 
     return SliverPadding(
       padding: const EdgeInsets.only(bottom: 90),
       sliver: SliverList(
         delegate: SliverChildListDelegate([
+          if (tops.isNotEmpty)
           _buildCategorySection(
             context,
             title: 'Tops',
@@ -824,6 +829,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
             items: tops,
             colors: colors,
           ),
+          if (bottoms.isNotEmpty)
           _buildCategorySection(
             context,
             title: 'Bottoms',
@@ -831,6 +837,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
             items: bottoms,
             colors: colors,
           ),
+          if (shoes.isNotEmpty)
           _buildCategorySection(
             context,
             title: 'Shoes',
@@ -838,6 +845,9 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
             items: shoes,
             colors: colors,
           ),
+          if (onePiece.isNotEmpty)
+            _buildCategorySection(context, title: 'One-piece', category: GarmentCategory.onePiece,
+              items: onePiece, colors: colors),
           if (outerwear.isNotEmpty)
             _buildCategorySection(
               context,
@@ -871,10 +881,11 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: OtdTokens.screenPaddingH, vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
+              Row(mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     title,
@@ -900,7 +911,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                   ref.read(selectedCategoryProvider.notifier).state = category;
                   setState(() => _isSectionedView = false);
                 },
-                child: Row(
+                child: Row(mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       'See all',
