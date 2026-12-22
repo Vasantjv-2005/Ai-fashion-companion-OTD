@@ -141,9 +141,8 @@ class GapIntelligenceScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
+                            Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center, children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
