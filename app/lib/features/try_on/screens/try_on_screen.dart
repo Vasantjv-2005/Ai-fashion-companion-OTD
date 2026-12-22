@@ -249,7 +249,7 @@ class _VirtualTryOnScreenState extends ConsumerState<VirtualTryOnScreen> {
                 child: Row(
                   children: [
                     _buildSegmentButton(
-                      label: 'My Avatar',
+                      label: 'Avatar',
                       isSelected: tryOnState.mode == TryOnViewMode.myAvatar,
                       colors: colors,
                       onTap: () => ref.read(tryOnProvider.notifier).setMode(TryOnViewMode.myAvatar),
@@ -358,26 +358,8 @@ class _VirtualTryOnScreenState extends ConsumerState<VirtualTryOnScreen> {
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(color: colors.border),
                                 ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          'What you’re wearing',
-                                          style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(fontSize: 8.5),
-                                        ),
-                                        Text(
-                                          '${tryOnState.activeItems.length} Pieces Fitted',
-                                          style: OtdTokens.label(color: colors.textPrimary, weight: FontWeight.w600).copyWith(fontSize: 11),
-                                        ),
-                                      ],
-                                    ),
-                                    Icon(Iconsax.tick_circle, color: colors.accent, size: 16),
-                                  ],
-                                ),
+                                child: Text('${tryOnState.activeItems.length} pieces',
+                                  textAlign: TextAlign.center, style: OtdTokens.label(color: colors.textPrimary)),
                               ),
                             ),
                           ],
