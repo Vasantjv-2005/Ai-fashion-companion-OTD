@@ -57,6 +57,16 @@ jobs:
           name: otd-debug
           path: app/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
+      - name: Build optimized Android demo for device testing
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk OTD-1.1.0-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OTD-1.1.0-android-test
+          path: app/OTD-1.1.0-test.apk
+          if-no-files-found: error
+          retention-days: 7
   ios:
     runs-on: macos-latest
     timeout-minutes: 30
