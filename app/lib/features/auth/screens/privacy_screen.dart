@@ -16,26 +16,12 @@ class PrivacyScreen extends StatelessWidget {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'TRANSPARENCY & DATA',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Privacy & Local Storage',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Privacy', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: ListView(
@@ -48,7 +34,7 @@ class PrivacyScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: colors.card,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: colors.border),
               ),
               child: Column(
@@ -84,7 +70,7 @@ class PrivacyScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    'OTD is engineered with privacy as a foundational principle. Here is exactly how your information is handled:',
+                    'What stays on your phone and what you can share.',
                     style: OtdTokens.bodyMedium(color: colors.textSecondary),
                   ),
                 ],
@@ -94,7 +80,7 @@ class PrivacyScreen extends StatelessWidget {
 
             _buildCard(
               icon: Iconsax.document_upload,
-              title: 'Wardrobe Photos & Garment Media',
+              title: 'Wardrobe photos',
               content:
                   'Demo wardrobe entries stay on this device. Connected wardrobe changes go to the account service. Using online recognition or photo upload sends the selected image to the service.',
               colors: colors,
@@ -103,7 +89,7 @@ class PrivacyScreen extends StatelessWidget {
 
             _buildCard(
               icon: Iconsax.profile_circle,
-              title: 'Biometric & Style Preferences',
+              title: 'Measurements and style',
               content:
                   'Profile preferences are stored locally. Upload profile shares your display name and color palette. This action excludes measurements and photos.',
               colors: colors,
