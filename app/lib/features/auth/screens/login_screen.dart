@@ -80,7 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 // Serif Header
                 Text(
-                  'Welcome Back',
+                  'Welcome back',
                   style: OtdTokens.headingLarge(
                     color: colors.textPrimary,
                     weight: FontWeight.w700,
@@ -126,13 +126,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 // Email Field
                 Text(
-                  'EMAIL ADDRESS',
+                  'Email',
                   style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.0),
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    textInputAction: TextInputAction.next,
                   style: OtdTokens.bodyLarge(color: colors.textPrimary),
                   decoration: InputDecoration(
                     hintText: 'name@example.com',
@@ -154,7 +156,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 // Password Field
                 Text(
-                  'PASSWORD',
+                  'Password',
                   style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.0),
                 ),
                 const SizedBox(height: 8),
@@ -189,7 +191,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 // Primary Login Button
                 OtdButton(
-                  text: 'Login',
+                  text: 'Sign in',
                   isLoading: authState.isLoading,
                   onPressed: _handleLogin,
                 ),
@@ -208,7 +210,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       GestureDetector(
                         onTap: () => context.go('/signup'),
                         child: Text(
-                          'Sign Up',
+                          'Sign up',
                           style: OtdTokens.bodyMedium(
                             color: colors.textPrimary,
                             weight: FontWeight.w700,
