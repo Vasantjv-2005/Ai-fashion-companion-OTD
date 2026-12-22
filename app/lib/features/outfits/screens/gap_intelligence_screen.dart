@@ -19,25 +19,11 @@ class GapIntelligenceScreen extends ConsumerWidget {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'PREDICTIVE GRAPH',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Gap Intelligence',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Closet gaps', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: statsAsync.when(
@@ -60,22 +46,21 @@ class GapIntelligenceScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: colors.card,
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: colors.border),
                       boxShadow: OtdTokens.softShadow(isDark: colors.isDark, blur: 12, offsetY: 3),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
+                        Wrap(alignment: WrapAlignment.spaceBetween, spacing: 10, runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center, children: [
                             Text(
-                              'IDENTIFIED GAPS',
+                              'Overview',
                               style: OtdTokens.caption(
                                 color: colors.accent,
                                 weight: FontWeight.w700,
-                              ).copyWith(letterSpacing: 1.5),
+                              ).copyWith(letterSpacing: 0.6),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -95,7 +80,7 @@ class GapIntelligenceScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'AI-Derived Foundation Gaps',
+                          'Missing essentials',
                           style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
                         ),
                         const SizedBox(height: 4),
@@ -109,8 +94,8 @@ class GapIntelligenceScreen extends ConsumerWidget {
                   const SizedBox(height: 20),
 
                   Text(
-                    'STRATEGIC RECOMMENDATIONS',
-                    style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 1.5),
+                    'Suggestions',
+                    style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 0.6),
                   ),
                   const SizedBox(height: 10),
 
@@ -120,7 +105,7 @@ class GapIntelligenceScreen extends ConsumerWidget {
                       padding: const EdgeInsets.all(28),
                       decoration: BoxDecoration(
                         color: colors.card,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: colors.border),
                       ),
                       child: Column(
@@ -128,7 +113,7 @@ class GapIntelligenceScreen extends ConsumerWidget {
                           Icon(Iconsax.tick_circle, color: colors.accent, size: 40),
                           const SizedBox(height: 12),
                           Text(
-                            'All Gaps Resolved',
+                            'You’re all set',
                             style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
                           ),
                           const SizedBox(height: 6),
@@ -149,7 +134,7 @@ class GapIntelligenceScreen extends ConsumerWidget {
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
                           color: colors.card,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: colors.border),
                           boxShadow: OtdTokens.softShadow(isDark: colors.isDark, blur: 8, offsetY: 2),
                         ),
@@ -199,7 +184,7 @@ class GapIntelligenceScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 14),
 
-                            // Mark Resolved Button
+                            // Resolve Button
                             Align(
                               alignment: Alignment.centerRight,
                               child: TextButton.icon(
@@ -208,7 +193,7 @@ class GapIntelligenceScreen extends ConsumerWidget {
                                 ),
                                 icon: const Icon(Iconsax.tick_circle, size: 16),
                                 label: Text(
-                                  'Mark Resolved',
+                                  'Resolve',
                                   style: OtdTokens.label(color: colors.accent, weight: FontWeight.w700),
                                 ),
                                 onPressed: () async {
