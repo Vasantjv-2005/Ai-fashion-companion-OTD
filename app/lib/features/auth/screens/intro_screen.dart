@@ -20,21 +20,21 @@ class _IntroScreenState extends State<IntroScreen> {
   final List<Map<String, String>> _slides = [
     {
       'image': AppImages.introFashionHero,
-      'title': 'Look Good Anytime Anywhere',
+      'title': 'Start with your closet',
       'subtitle':
-          'Effortlessly styled looks tailored to your unique wardrobe, real-time weather, and every occasion.',
+          'Photograph your pieces and keep them in one place.',
     },
     {
       'image': AppImages.introSlide2,
-      'title': 'Curate With Confidence',
+      'title': 'Find a fresh pairing',
       'subtitle':
-          'AI-guided fashion intelligence that unlocks combinations you never thought you had in your closet.',
+          'Choose an occasion and build a look from familiar pieces.',
     },
     {
       'image': AppImages.introSlide3,
-      'title': 'Your Signature DNA',
+      'title': 'Make it yours',
       'subtitle':
-          'From daily essentials to gala evenings, express your authentic self with effortless refinement.',
+          'Save your favorites and revisit what you wore.',
     },
   ];
 
@@ -74,7 +74,7 @@ class _IntroScreenState extends State<IntroScreen> {
                         end: Alignment.bottomCenter,
                         colors: [
                           Colors.black.withValues(alpha: 0.15),
-                          Colors.black.withValues(alpha: 0.35),
+                          Colors.black.withValues(alpha: 0.18),
                           Colors.black.withValues(alpha: 0.88),
                           Colors.black.withValues(alpha: 0.96),
                         ],
@@ -104,7 +104,7 @@ class _IntroScreenState extends State<IntroScreen> {
                     ),
                   ),
                   child: Text(
-                    'OTD • OUTFIT OF THE DAY',
+                    'O T D',
                     style: OtdTokens.label(
                       color: OtdTokens.goldLight,
                       letterSpacing: 2.0,
@@ -129,7 +129,7 @@ class _IntroScreenState extends State<IntroScreen> {
                   children: [
                     // Title
                     AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
+                      duration: const Duration(milliseconds: 180),
                       child: Text(
                         _slides[_activePage]['title']!,
                         key: ValueKey<String>('title_$_activePage'),
@@ -148,7 +148,7 @@ class _IntroScreenState extends State<IntroScreen> {
 
                     // Subtitle
                     AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
+                      duration: const Duration(milliseconds: 180),
                       child: Text(
                         _slides[_activePage]['subtitle']!,
                         key: ValueKey<String>('sub_$_activePage'),
@@ -172,7 +172,7 @@ class _IntroScreenState extends State<IntroScreen> {
                           width: isSelected ? 24 : 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: isSelected ? OtdTokens.gold : Colors.white.withValues(alpha: 0.35),
+                            color: isSelected ? OtdTokens.gold : Colors.white.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(4),
                           ),
                         );
@@ -181,16 +181,16 @@ class _IntroScreenState extends State<IntroScreen> {
 
                     const SizedBox(height: 32),
 
-                    // Gold "Get Started" Button
+                    // Gold "Get started" Button
                     OtdButton(
-                      text: 'Get Started',
+                      text: 'Get started',
                       variant: OtdButtonVariant.gold,
                       onPressed: () => context.go('/login'),
                     ),
 
                     const SizedBox(height: 8),
                   ],
-                ).animate().fade(duration: 400.ms).slideY(begin: 0.1, end: 0),
+                ).animate().fade(duration: 220.ms).slideY(begin: 0.1, end: 0),
               ),
             ),
           ),
