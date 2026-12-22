@@ -39,6 +39,7 @@ function Probe() {
   }
   return <><button onClick={add}>Add sample</button>
     <button onClick={() => updateClosetItem(closet[0].id, {name:'Edited tee'})}>Rename sample</button>
+    <button onClick={() => updateClosetItem(closet[0].id, {name:'My tee'})}>Another edit</button>
     <button onClick={() => deleteClosetItem(closet[0].id)}>Remove sample</button>
     <span data-testid="count">{closet.length}</span>
     {closet.map(i => <img alt={i.name} key={i.id} src={i.imageUrl} />)}
@@ -72,6 +73,8 @@ try:
                 sync.click()
                 expect(page.get_by_text('1 photos uploaded', exact=False)).to_be_visible()
                 expect(consent).not_to_be_checked()
+                stale = page
+                continue
             elif step == 1:
                 expect(page.get_by_test_id('count')).to_have_text('0')
                 sync.click()
@@ -84,6 +87,13 @@ try:
                 expect(page.get_by_alt_text('Edited tee')).to_have_count(1)
                 sync.click()
                 expect(page.get_by_text('1 edited', exact=False)).to_be_visible()
+                stale.get_by_text('Another edit').dispatch_event('click')
+                expect(stale.get_by_alt_text('My tee')).to_have_count(1)
+                stale.get_by_role('button', name='Sync wardrobe').click()
+                expect(stale.get_by_text('Account changed elsewhere', exact=False)).to_be_visible()
+                expect(stale.get_by_alt_text('My tee (local copy)', exact=True)).to_have_count(1)
+                expect(stale.get_by_alt_text('Edited tee', exact=True)).to_have_count(1)
+                stale.close()
             elif step == 2:
                 sync.click()
                 expect(page.get_by_alt_text('Edited tee')).to_have_js_property('naturalWidth', 32)
