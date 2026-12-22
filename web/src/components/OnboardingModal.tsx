@@ -18,7 +18,7 @@ import { useCloset, type WardrobeFocus } from '../context/ClosetContext';
 import { useAuth } from '../hooks/useAuth';
 import { getWorkspaceScopeId, resolveWorkspaceScope } from '../utils/authStorage';
 import { useFocusTrap } from '../utils/focusTrap';
-import { loadStoredSettings, SETTINGS_UPDATED_EVENT, type UserSettings } from './ui/SettingsModal';
+import { loadStoredSettings, SETTINGS_UPDATED_EVENT, type UserSettings } from './ui/settingsStorage';
 import {
   convertHeightValue,
   convertWeightValue,
