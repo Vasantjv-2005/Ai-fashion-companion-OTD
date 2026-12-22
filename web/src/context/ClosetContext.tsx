@@ -683,6 +683,7 @@ export const useClosetValue = (): ClosetContextType => {
     );
   };
 
+  const visibleCloset = useMemo(() => activeWorkspace.closet.filter(item => !item.pendingDelete), [activeWorkspace.closet]);
   const syncing = useRef(false);
   const syncWardrobe = async (includePhotos = false): Promise<string> => {
     if (!ownerUserId || syncing.current) throw new Error('Sign in or wait for the current sync.');
@@ -738,8 +739,14 @@ export const useClosetValue = (): ClosetContextType => {
       let updated = 0;
       let removed = 0;
       for (const item of snapshot.values()) {
-        if (!item.id.startsWith('account_') || (!item.pendingDelete && !item.dirtyFields?.length)) continue;
+        if (!item.id.startsWith('account_')) continue;
         const current = remote.get(item.id);
+        if (!item.pendingDelete && !item.dirtyFields?.length) {
+          // Older browser caches did not track edits. Preserve divergent or unsent local data.
+          if ((!item.accountVersion && (!current || key(current) !== key(item))) ||
+              (!current && item.imageUrl?.startsWith('data:'))) conflicts.add(item.id);
+          continue;
+        }
         const path = '/wardrobe/' + encodeURIComponent(item.id.slice('account_'.length));
         if (!current && item.pendingDelete) continue;
         if (!current || !item.accountVersion || item.accountVersion !== current.accountVersion) {
@@ -758,7 +765,8 @@ export const useClosetValue = (): ClosetContextType => {
           continue;
         }
         const patch: Record<string, unknown> = {};
-        for (const field of item.dirtyFields ?? []) {
+        for (const field of sharedFields) {
+          if (!item.dirtyFields?.includes(field)) continue;
           if (field === 'formality') patch.style = item.formality >= 4 ? 'formal' : item.formality >= 3 ? 'smart-casual' : 'casual';
           else if (field === 'category') patch.category = item.category === 'footwear' ? 'shoes' : item.category;
           else if (field === 'season') patch.season = item.season?.length ? item.season : ['all-season'];
@@ -837,6 +845,7 @@ export const useClosetValue = (): ClosetContextType => {
         }
       }
       guard();
+      const copyIds = new Map(Array.from(conflicts, id => [id, 'review_' + id + '_' + Date.now()]));
       setWorkspace(prev => {
         if (prev.scopeId !== targetScopeId) return prev;
         const remaining = new Map(remote);
@@ -849,7 +858,7 @@ export const useClosetValue = (): ClosetContextType => {
           if (conflicts.has(id) && !item.pendingDelete) {
             // Keep unsent edits as a separate device-only piece for manual review.
             if (match) remaining.set(id, match);
-            return [{...item, id: 'review_' + id + '_' + epoch, accountVersion: undefined, dirtyFields: undefined}];
+            return [{...item, id: copyIds.get(id) ?? id, name: item.name + ' (local copy)', accountVersion: undefined, dirtyFields: undefined}];
           }
           if (!match) return [];
           const imageUrl = item.imageUrl?.startsWith('data:') ? item.imageUrl : match.imageUrl;
@@ -1480,7 +1489,7 @@ export const useClosetValue = (): ClosetContextType => {
   return {
     profile: activeWorkspace.profile,
     updateProfile,
-    closet: activeWorkspace.closet.filter(item => !item.pendingDelete),
+    closet: visibleCloset,
     syncWardrobe,
     addClosetItem,
     deleteClosetItem,
