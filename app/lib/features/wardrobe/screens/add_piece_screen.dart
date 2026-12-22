@@ -102,11 +102,11 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Add a New Piece',
+          'Add a piece',
           style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
         ),
       ),
@@ -140,7 +140,7 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
                               File(_pickedImagePath!),
                               width: double.infinity,
                               height: double.infinity,
-                              fit: BoxFit.cover,
+                              fit: BoxFit.contain,
                             ),
                           )
                         else
@@ -149,8 +149,8 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Container(
-                                  width: 80,
-                                  height: 80,
+                                  width: 60,
+                                  height: 60,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: colors.accentTint,
@@ -163,7 +163,7 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
                                 ),
                                 const SizedBox(height: 16),
                                 Text(
-                                  'Position garment inside frame',
+                                  'Choose a garment photo', textAlign: TextAlign.center,
                                   style: OtdTokens.bodyMedium(
                                     color: colors.textPrimary,
                                     weight: FontWeight.w600,
@@ -173,7 +173,7 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
                                 Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 24),
                                   child: Text(
-                                    'Review suggested garment details or enter them yourself.',
+                                    'Use a clear photo of one piece on a plain background.',
                                     textAlign: TextAlign.center,
                                     style: OtdTokens.bodySmall(color: colors.textMuted),
                                   ),
@@ -220,7 +220,7 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
                                   ),
                                   const SizedBox(height: 16),
                                   Text(
-                                    'Analyzing Garment...',
+                                    'Reading the photo…',
                                     style: OtdTokens.bodyMedium(
                                       color: OtdTokens.white,
                                       weight: FontWeight.w600,
@@ -238,7 +238,7 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
 
               const SizedBox(height: 24),
 
-              // Action Buttons Row: Take Photo / Upload
+              // Action Buttons Row: Camera / Upload
               Row(
                 children: [
                   Expanded(
@@ -252,7 +252,7 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: OtdButton(
-                      text: 'Upload',
+                      text: 'Gallery',
                       variant: OtdButtonVariant.outline,
                       icon: Icon(Iconsax.gallery, size: 20, color: colors.textPrimary),
                       onPressed: _isProcessing ? null : () => _pickImage(ImageSource.gallery),
