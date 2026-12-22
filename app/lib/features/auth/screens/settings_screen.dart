@@ -73,7 +73,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: colors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Reset demo wardrobe and looks?',
           style: OtdTokens.headingSmall(color: colors.textPrimary),
@@ -128,26 +128,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'APPLICATION PREFERENCES',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Settings',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Settings', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: ListView(
@@ -157,7 +143,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           children: [
             // Appearance Section
-            _buildSectionHeader('Appearance & Aesthetics', colors),
+            _buildSectionHeader('Appearance', colors),
             Material(
               color: colors.card,
               borderRadius: BorderRadius.circular(18),
@@ -170,11 +156,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 child: SwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 title: Text(
-                  'Dark Atelier Theme',
+                  'Dark mode',
                   style: OtdTokens.bodyMedium(color: colors.textPrimary, weight: FontWeight.w600),
                 ),
                 subtitle: Text(
-                  'Switch between warm Ivory Silk and Noir Obsidian palette',
+                  'Use graphite surfaces and lighter text',
                   style: OtdTokens.caption(color: colors.textSecondary),
                 ),
                 secondary: Icon(
@@ -203,7 +189,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(height: 24),
             ],
             // Links to Legal & Privacy
-            _buildSectionHeader('Data & Governance', colors),
+            _buildSectionHeader('Privacy and help', colors),
             Material(
               color: colors.card,
               borderRadius: BorderRadius.circular(18),
@@ -217,7 +203,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   children: [
                     ListTile(
                     leading: Icon(Iconsax.shield_tick, color: colors.accent),
-                    title: Text('Privacy Policy & Storage Architecture', style: OtdTokens.bodyMedium(color: colors.textPrimary, weight: FontWeight.w600)),
+                    title: Text('Privacy and storage', style: OtdTokens.bodyMedium(color: colors.textPrimary, weight: FontWeight.w600)),
                     subtitle: Text('Review storage, photos and account transfers', style: OtdTokens.caption(color: colors.textSecondary)),
                     trailing: Icon(Icons.arrow_forward_ios, size: 14, color: colors.textMuted),
                     onTap: () => context.push('/privacy'),
@@ -225,8 +211,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Divider(height: 1, color: colors.border),
                   ListTile(
                     leading: Icon(Iconsax.message_question, color: colors.accent),
-                    title: Text('Help & Concierge Support', style: OtdTokens.bodyMedium(color: colors.textPrimary, weight: FontWeight.w600)),
-                    subtitle: Text('Guides, FAQs, and styling support contact', style: OtdTokens.caption(color: colors.textSecondary)),
+                    title: Text('Help', style: OtdTokens.bodyMedium(color: colors.textPrimary, weight: FontWeight.w600)),
+                    subtitle: Text('How to use OTD', style: OtdTokens.caption(color: colors.textSecondary)),
                     trailing: Icon(Icons.arrow_forward_ios, size: 14, color: colors.textMuted),
                     onTap: () => context.push('/help'),
                   ),
@@ -238,7 +224,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
             if (!connected)
             OtdButton(
-              text: 'RESET DEMO',
+              text: 'Reset demo',
               variant: OtdButtonVariant.outline,
               icon: const Icon(Iconsax.trash, size: 18, color: Colors.redAccent),
               onPressed: () => _confirmClearData(colors),
@@ -248,7 +234,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             // App Version Badge
             Center(
               child: Text(
-                'OTD Atelier Edition · v1.0.0 (Build 1)',
+                'OTD 1.1.0 · Build 2',
                 style: OtdTokens.caption(color: colors.textMuted),
               ),
             ),
