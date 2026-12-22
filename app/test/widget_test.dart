@@ -274,6 +274,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Empty closet offers first item in dark mode and grouped view', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'otd_wardrobe_initialized': true,
+      'otd_wardrobe_items': '[]',
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [wardrobeRepositoryProvider.overrideWithValue(MockWardrobeRepository())],
+      child: MaterialApp(theme: AppTheme.luxuryDarkTheme, home: const WardrobeScreen()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Switch to Sectioned View'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your closet is empty'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.text('No matching pieces'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   group('6. Responsive Layout & 360dp Overflow Validation', () {
     testWidgets('Settings screen renders cleanly at 360x640 with 1.3x font scale', (tester) async {
       tester.view.physicalSize = const Size(360 * 2, 640 * 2);
