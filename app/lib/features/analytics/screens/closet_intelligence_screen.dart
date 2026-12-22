@@ -23,25 +23,11 @@ class ClosetIntelligenceScreen extends ConsumerWidget {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'AI INTELLIGENCE',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Closet Intelligence',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Closet insights', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: statsAsync.when(
@@ -67,7 +53,7 @@ class ClosetIntelligenceScreen extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: _buildKpiCard(
-                              title: 'CLOSET VALUATION',
+                              title: 'Value',
                               value: '\$${stats.totalClosetValue.toInt()}',
                               subtitle: '${stats.totalItems} pieces cataloged',
                               icon: Iconsax.wallet_3,
@@ -77,9 +63,9 @@ class ClosetIntelligenceScreen extends ConsumerWidget {
                           const SizedBox(width: 12),
                           Expanded(
                             child: _buildKpiCard(
-                              title: 'AVG COST / WEAR',
+                              title: 'Cost per wear',
                               value: '\$${stats.averageCostPerWear.toStringAsFixed(1)}',
-                              subtitle: stats.totalItems > 0 ? 'Decreasing per rotation' : 'No wear logs yet',
+                              subtitle: stats.totalItems > 0 ? 'Per recorded wear' : 'No wear logs yet',
                               icon: Iconsax.trend_down,
                               colors: colors,
                             ),
@@ -93,7 +79,7 @@ class ClosetIntelligenceScreen extends ConsumerWidget {
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
                           color: colors.card,
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: colors.border),
                           boxShadow: OtdTokens.softShadow(isDark: colors.isDark, blur: 12, offsetY: 3),
                         ),
@@ -104,11 +90,11 @@ class ClosetIntelligenceScreen extends ConsumerWidget {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'WARDROBE UTILIZATION',
+                                  'In rotation',
                                   style: OtdTokens.caption(
                                     color: colors.accent,
                                     weight: FontWeight.w700,
-                                  ).copyWith(letterSpacing: 1.5),
+                                  ).copyWith(letterSpacing: 0.6),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -162,11 +148,11 @@ class ClosetIntelligenceScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'WARDROBE GAPS',
-                                style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 1.5),
+                                'Closet gaps',
+                                style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 0.6),
                               ),
                               Text(
-                                'Missing Foundation Pieces',
+                                'Missing pieces',
                                 style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
                               ),
                             ],
@@ -200,7 +186,7 @@ onTap: () => context.push('/gap-intelligence'),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'Your wardrobe is fully balanced across all essential categories!',
+                                  'All core categories are covered.',
                                   style: OtdTokens.bodyMedium(color: colors.textPrimary),
                                 ),
                               ),
@@ -282,7 +268,7 @@ onTap: () => context.push('/gap-intelligence'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.card,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.border),
         boxShadow: OtdTokens.softShadow(isDark: colors.isDark, blur: 10, offsetY: 3),
       ),
@@ -332,19 +318,19 @@ onTap: () => context.push('/gap-intelligence'),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: colors.card,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'CATEGORY DISTRIBUTION',
-            style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 1.5),
+            'Categories',
+            style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 0.6),
           ),
           const SizedBox(height: 4),
           Text(
-            'Wardrobe Composition by Layer',
+            'What you own',
             style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700).copyWith(fontSize: 16),
           ),
           const SizedBox(height: 20),
@@ -362,15 +348,15 @@ onTap: () => context.push('/gap-intelligence'),
                       getTitlesWidget: (val, _) {
                         switch (val.toInt()) {
                           case 0:
-                            return Text('Tops', style: TextStyle(fontSize: 10, color: colors.textSecondary));
+                            return Text('Tops', style: TextStyle(fontSize: 11, color: colors.textSecondary));
                           case 1:
-                            return Text('Bottoms', style: TextStyle(fontSize: 10, color: colors.textSecondary));
+                            return Text('Bottoms', style: TextStyle(fontSize: 11, color: colors.textSecondary));
                           case 2:
-                            return Text('Shoes', style: TextStyle(fontSize: 10, color: colors.textSecondary));
+                            return Text('Shoes', style: TextStyle(fontSize: 11, color: colors.textSecondary));
                           case 3:
-                            return Text('Outer', style: TextStyle(fontSize: 10, color: colors.textSecondary));
+                            return Text('Outer', style: TextStyle(fontSize: 11, color: colors.textSecondary));
                           case 4:
-                            return Text('Acc', style: TextStyle(fontSize: 10, color: colors.textSecondary));
+                            return Text('Acc', style: TextStyle(fontSize: 11, color: colors.textSecondary));
                           default:
                             return const Text('');
                         }
