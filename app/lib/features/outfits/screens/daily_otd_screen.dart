@@ -249,7 +249,7 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
           colors: [Color(0x12000000), Color(0xED140F0C)])))),
       Padding(padding: const EdgeInsets.fromLTRB(20, 96, 20, 20), child: Column(
         crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('What’s the plan?', style: TextStyle(fontFamily: 'Cormorant Garamond', fontSize: 32,
+          const Text('What’s the plan?', style: TextStyle(fontFamily: 'Cormorant Garamond', fontSize: 32,
             fontWeight: FontWeight.bold, color: Colors.white, height: 1.1)),
           const SizedBox(height: 8),
           const Text('Build an outfit from your closet.', style: TextStyle(color: Colors.white, fontSize: 15)),
