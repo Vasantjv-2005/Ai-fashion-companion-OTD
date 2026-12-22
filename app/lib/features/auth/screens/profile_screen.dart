@@ -470,7 +470,82 @@ onTap: () => context.push('/community'),
                   ),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-                    leading: Icon(icon, size: 21, color: colors.accent),
+                    leading: Container(
+                      padding: const EdgeInsets.all(8.0),
+                      decoration: BoxDecoration(
+                        color: colors.accent.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Iconsax.logout, size: 20, color: colors.accent),
+                    ),
+                    title: Text(
+                      'Log Out',
+                      style: OtdTokens.label(
+                        color: colors.accent,
+                        weight: FontWeight.w700,
+                      ).copyWith(letterSpacing: 0.5),
+                    ),
+                    subtitle: Text(
+                      'Sign out of your OTD account',
+                      style: OtdTokens.caption(color: colors.textMuted),
+                    ),
+                    trailing: Icon(Icons.chevron_right, size: 18, color: colors.accent),
+                    onTap: () => _confirmLogout(context, ref, colors),
+                  ),
+                ),
+              ),
+            ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 48)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTelemetryTile({
+    required String label,
+    required String value,
+    required IconData icon,
+    required OtdColors colors,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 16, color: colors.accent),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: OtdTokens.caption(color: colors.textMuted, weight: FontWeight.w700).copyWith(fontSize: 11),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: OtdTokens.label(color: colors.textPrimary, weight: FontWeight.w700).copyWith(fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMenuRow({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required OtdColors colors,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      leading: Icon(icon, size: 21, color: colors.accent),
       title: Text(
         title,
         style: OtdTokens.bodyMedium(color: colors.textPrimary, weight: FontWeight.w600),
