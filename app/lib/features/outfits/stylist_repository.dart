@@ -53,9 +53,9 @@ class MockStylistRepository implements StylistRepository {
     // Simulated natural language processing delay
     await Future.delayed(const Duration(milliseconds: 650));
 
-    if (wardrobe.length < 2) {
+    if (wardrobe.isEmpty) {
       return const StylistResponse(
-        text: "Your digital closet currently has fewer than 2 garments. Please add a few tops, bottoms, and shoes to your closet so I can curate and refine outfits for you.",
+        text: "Add a top and bottom or a one-piece to start a look.",
         suggestions: ["Add a piece to closet"],
       );
     }
@@ -85,7 +85,7 @@ class MockStylistRepository implements StylistRepository {
       id: 'stylist_look_${DateTime.now().millisecondsSinceEpoch}',
       title: 'Your closet edit', description: 'A starting look from your wardrobe.',
       venue: 'Studio Styling', items: base, occasion: FashionOccasion.casual,
-      vibe: FashionVibe.minimalist, aiMatchScore: 0.94,
+      vibe: FashionVibe.minimalist, aiMatchScore: 0,
       weatherFitReason: 'Check the weather before heading out.',
     );
     final updatedItems = {for (final item in (hasBase ? previous : base)) item.id: item}.values.toList();
@@ -135,6 +135,8 @@ class MockStylistRepository implements StylistRepository {
     final newOutfit = active.copyWith(
       id: 'look_refined_${DateTime.now().millisecondsSinceEpoch}',
       items: updatedItems,
+      aiMatchScore: (1 - updatedItems.fold<int>(0, (sum, i) => sum + (i.formality - 2).abs()) /
+          (4 * updatedItems.length)).clamp(0.0, 1.0).toDouble(),
       venueRationale: responseText,
     );
 
@@ -212,7 +214,7 @@ class StylistChatNotifier extends StateNotifier<StylistChatState> {
     );
 
     try {
-      final currentOutfit = _ref.read(curatedOutfitProvider).value;
+      final currentOutfit = _ref.read(curatedOutfitProvider).asData?.value;
       final wardrobe = await _ref.read(wardrobeRepositoryProvider).getWardrobeItems();
       if (!mounted || generation != _generation) return;
       final profile = _ref.read(userProfileProvider);
