@@ -1,3 +1,4 @@
+import 'package:fashion_companion_app/features/wardrobe/screens/wardrobe_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -216,6 +217,43 @@ void main() {
       notifier.toggleSave(testOutfit);
       expect(container.read(savedLooksProvider).any((l) => l.id == 'look_test_01'), false);
     });
+  });
+
+  testWidgets('Closet combines terms and recovers from empty filters on a small phone', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        theme: AppTheme.luxuryLightTheme,
+        home: const MediaQuery(
+          data: MediaQueryData(size: Size(360, 740), textScaler: TextScaler.linear(1.3)),
+          child: WardrobeScreen(),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Search closet'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'IVORY  brunello');
+    await tester.pumpAndSettle();
+    expect(find.text('Seamless Silk-Cashmere High Neck'), findsOneWidget);
+    await tester.tap(find.text('Formality'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Black-Tie Formal'));
+    await tester.pumpAndSettle();
+    expect(find.text('No matching pieces'), findsOneWidget);
+    expect(find.text('0 pieces'), findsOneWidget);
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('No matching pieces'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    await tester.tap(find.byTooltip('Switch to Sectioned View'));
+    await tester.pumpAndSettle();
+    expect(find.text('See all'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   group('6. Responsive Layout & 360dp Overflow Validation', () {
