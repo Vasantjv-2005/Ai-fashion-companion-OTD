@@ -18,7 +18,8 @@ class OutfitResultScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = OtdColors.of(context);
     final curatedState = ref.watch(curatedOutfitProvider);
-    final outfit = curatedState.value;
+    if (curatedState.isLoading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final outfit = curatedState.asData?.value;
 
     if (outfit == null) {
       return Scaffold(
@@ -33,7 +34,7 @@ class OutfitResultScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               OtdButton(
-                text: 'Plan A Look',
+                text: 'Plan a look',
                 width: 180,
                 onPressed: () => context.go('/plan'),
               ),
@@ -93,40 +94,11 @@ class OutfitResultScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Match Score Chip & Occasion Tag
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: colors.accentTint,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: colors.accent.withValues(alpha: 0.4)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Iconsax.magic_star, size: 14, color: OtdTokens.gold),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${(outfit.aiMatchScore * 100).round()}% MATCH',
-                          style: OtdTokens.label(
-                            color: colors.isDark ? colors.accent : OtdTokens.goldDeep,
-                            weight: FontWeight.w700,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    outfit.venue,
-                    style: OtdTokens.label(color: colors.textMuted, letterSpacing: 0.8),
-                  ),
-                ],
-              ),
-
+              Wrap(spacing: 12, runSpacing: 6, alignment: WrapAlignment.spaceBetween, children: [
+                if (outfit.venue.isNotEmpty) Text(outfit.venue, style: OtdTokens.label(color: colors.textMuted)),
+                if (outfit.aiMatchScore > 0)
+                  Text('${(outfit.aiMatchScore * 100).round()}% formality fit', style: OtdTokens.label(color: colors.accent)),
+              ]),
               const SizedBox(height: 12),
 
               // Title & Subtitle
@@ -145,118 +117,20 @@ class OutfitResultScreen extends ConsumerWidget {
 
               const SizedBox(height: 24),
 
-              // Garment Layout Grid: Apparel Stack on Left, Accessories on Right
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Main Apparel Column (60% width)
-                  Expanded(
-                    flex: 6,
-                    child: Column(
-                      children: apparelItems.map((item) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: OtdCard(
-                            padding: const EdgeInsets.all(10),
-                            borderRadius: 16,
-                            child: Row(
-                              children: [
-                                LuxuryImage(
-                                  imageUrl: item.imageUrl,
-                                  width: 68,
-                                  height: 68,
-                                  borderRadius: 12,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.name,
-                                        style: OtdTokens.bodyMedium(
-                                          color: colors.textPrimary,
-                                          weight: FontWeight.w600,
-                                        ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        '${item.brand} • ${item.color}',
-                                        style: OtdTokens.bodySmall(color: colors.textMuted),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-
-                  const SizedBox(width: 12),
-
-                  // Accessories & Detail Column (40% width)
-                  Expanded(
-                    flex: 4,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'ACCENTS',
-                          style: OtdTokens.label(color: colors.textMuted, letterSpacing: 1.0),
-                        ),
-                        const SizedBox(height: 8),
-                        if (accessoryItems.isNotEmpty)
-                          ...accessoryItems.map((acc) {
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: OtdCard(
-                                padding: const EdgeInsets.all(10),
-                                borderRadius: 16,
-                                child: Column(
-                                  children: [
-                                    LuxuryImage(
-                                      imageUrl: acc.imageUrl,
-                                      width: double.infinity,
-                                      height: 78,
-                                      borderRadius: 10,
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      acc.name,
-                                      style: OtdTokens.bodySmall(
-                                        color: colors.textPrimary,
-                                        weight: FontWeight.w600,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          })
-                        else
-                          OtdCard(
-                            padding: const EdgeInsets.all(14),
-                            borderRadius: 14,
-                            child: Center(
-                              child: Text(
-                                'Minimalist\nNo Heavy Accents',
-                                textAlign: TextAlign.center,
-                                style: OtdTokens.bodySmall(color: colors.textMuted),
-                              ),
-                            ),
-                          ),
-
-                        const SizedBox(height: 8),
-
-                        // "Why This Look" Trigger Tile
+              for (final item in [...apparelItems, ...accessoryItems])
+                Padding(padding: const EdgeInsets.only(bottom: 14), child: Row(children: [
+                  LuxuryImage(imageUrl: item.imageUrl, width: 84, height: 102, borderRadius: 14),
+                  const SizedBox(width: 16),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (item.brand.isNotEmpty) Text(item.brand, style: OtdTokens.label(color: colors.accent)),
+                    const SizedBox(height: 4),
+                    Text(item.name, style: OtdTokens.bodyLarge(color: colors.textPrimary, weight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text(item.color, style: OtdTokens.bodyMedium(color: colors.textMuted)),
+                  ])),
+                ])),
+              const SizedBox(height: 10),
+              // "Why This Look" Trigger Tile
                         OtdCard(
                           padding: const EdgeInsets.all(14),
                           borderRadius: 16,
@@ -271,7 +145,7 @@ class OutfitResultScreen extends ConsumerWidget {
                                   Icon(Iconsax.info_circle, size: 16, color: colors.accent),
                                   const SizedBox(width: 6),
                                   Text(
-                                    'WHY THIS LOOK',
+                                    'Why it works',
                                     style: OtdTokens.label(
                                       color: colors.isDark ? colors.accent : OtdTokens.goldDeep,
                                       weight: FontWeight.w700,
@@ -296,12 +170,12 @@ class OutfitResultScreen extends ConsumerWidget {
 
               const SizedBox(height: 24),
 
-              // Action Buttons Row: Save Look & Wear This Look
+              // Action Buttons Row: Save & Wear today
               Row(
                 children: [
                   Expanded(
                     child: OtdButton(
-                      text: isSaved ? 'Saved' : 'Save Look',
+                      text: isSaved ? 'Saved' : 'Save',
                       variant: OtdButtonVariant.outline,
                       icon: Icon(
                         isSaved ? Icons.bookmark : Icons.bookmark_border,
@@ -316,15 +190,15 @@ class OutfitResultScreen extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: OtdButton(
-                      text: outfit.isWornToday ? 'Worn Today' : 'Wear This Look',
+                      text: outfit.isWornToday ? 'Worn today' : 'Wear today',
                       variant: OtdButtonVariant.gold,
                       icon: const Icon(Icons.checkroom, size: 18, color: OtdTokens.espresso),
-                      onPressed: () async {
+                      onPressed: outfit.isWornToday ? null : () async {
                         await ref.read(curatedOutfitProvider.notifier).wearCuratedOutfit();
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Logged in your Wardrobe wear history! Looking sharp.'),
+                              content: Text('Added to your wear history.'),
                               backgroundColor: OtdTokens.goldDeep,
                               duration: Duration(seconds: 2),
                             ),
@@ -340,7 +214,7 @@ class OutfitResultScreen extends ConsumerWidget {
 
               // Try On Button (Screen 20 connector)
               OtdButton(
-                text: 'TRY ON VIRTUAL AVATAR',
+                text: 'Preview on avatar',
                 variant: OtdButtonVariant.outline,
                 icon: const Icon(Iconsax.magicpen, size: 18),
                 onPressed: () {
@@ -351,9 +225,7 @@ class OutfitResultScreen extends ConsumerWidget {
 
               const SizedBox(height: 14),
 
-              // Try Another Look & Stylist Chat buttons
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(alignment: WrapAlignment.center,
                 children: [
                   TextButton.icon(
                     onPressed: () {
@@ -368,7 +240,7 @@ class OutfitResultScreen extends ConsumerWidget {
                     },
                     icon: Icon(Icons.refresh, size: 16, color: colors.textMuted),
                     label: Text(
-                      'Try Another Look',
+                      'Try another',
                       style: OtdTokens.bodyMedium(
                         color: colors.textMuted,
                         weight: FontWeight.w600,
@@ -382,7 +254,7 @@ class OutfitResultScreen extends ConsumerWidget {
                     },
                     icon: Icon(Iconsax.magic_star, size: 16, color: colors.accent),
                     label: Text(
-                      'Refine with AI Stylist',
+                      'Ask Stylist',
                       style: OtdTokens.bodyMedium(
                         color: colors.accentDeep,
                         weight: FontWeight.w600,
