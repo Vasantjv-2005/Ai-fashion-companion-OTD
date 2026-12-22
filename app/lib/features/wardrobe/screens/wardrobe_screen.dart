@@ -111,7 +111,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'GARMENT INSPECTION',
+                              'Piece details',
                               style: OtdTokens.caption(
                                 color: colors.accent,
                                 weight: FontWeight.w700,
@@ -449,9 +449,10 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     return Scaffold(
       backgroundColor: colors.canvas,
       floatingActionButton: FloatingActionButton(
-        backgroundColor: colors.accent,
-        foregroundColor: AppTheme.noir,
-        elevation: 4,
+        backgroundColor: colors.primaryButtonBg,
+        foregroundColor: colors.primaryButtonText,
+        tooltip: 'Add a piece',
+        elevation: 1,
         shape: const CircleBorder(),
         onPressed: () => context.push('/closet/add'),
         child: const Icon(Icons.add, size: 28),
@@ -692,10 +693,9 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                   ),
                   sliver: SliverGrid(
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: (MediaQuery.sizeOf(context).width / 160).floor().clamp(2, 6).toInt(),
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 0.62,
+                  crossAxisCount: (MediaQuery.sizeOf(context).width / (155 * MediaQuery.textScalerOf(context).scale(14) / 14)).floor().clamp(1, 5).toInt(),
+                  crossAxisSpacing: 14, mainAxisSpacing: 16,
+                  mainAxisExtent: 184 + MediaQuery.textScalerOf(context).scale(118),
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
@@ -741,33 +741,14 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                       fallbackIcon: item.icon,
                     ),
                   ),
-                  // Formality badge in top corner
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        'T${item.formality}',
-                        style: const TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.gold,
-                        ),
-                      ),
-                    ),
-                  ),
+                  // Let the garment photo occupy the full frame.
                 ],
               ),
             ),
 
             // Card text info
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -783,12 +764,12 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                   const SizedBox(height: 2),
                   Text(
                     item.name,
-                    maxLines: 1,
+                  maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: OtdTokens.label(
                       color: colors.textPrimary,
                       weight: FontWeight.w600,
-                    ).copyWith(fontSize: 11),
+                    ).copyWith(fontSize: 14),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -797,7 +778,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: OtdTokens.caption(
                       color: colors.textMuted,
-                    ).copyWith(fontSize: 9),
+                    ).copyWith(fontSize: 12),
                   ),
                 ],
               ),
@@ -932,7 +913,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
           )
         else
           SizedBox(
-            height: 195,
+            height: 184 + MediaQuery.textScalerOf(context).scale(118),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
