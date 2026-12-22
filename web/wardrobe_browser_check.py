@@ -25,12 +25,13 @@ import { useCloset } from './src/context/ClosetContext';
 import { UserProfileModal } from './src/components/UserProfileModal';
 import { OnboardingModal } from './src/components/OnboardingModal';
 import { SettingsModal } from './src/components/ui/SettingsModal';
+import { apiClient } from './src/services/api';
 function Probe() {
   const [open, setOpen] = React.useState(false);
   const [studio, setStudio] = React.useState(false);
   const [panel, setPanel] = React.useState('');
   const auth = useAuth();
-  const {closet, addClosetItem, updateClosetItem, deleteClosetItem} = useCloset();
+  const {profile, closet, addClosetItem, updateClosetItem, deleteClosetItem} = useCloset();
   if (auth.isInitializing) return null;
   if (!auth.isAuthenticated) {
     const credentials = {email:'studio-ci@example.com', password:'SampleOnly-2026!'};
@@ -46,7 +47,7 @@ function Probe() {
   }
   if (studio) return <>
     <button data-testid="exit" onClick={() => setStudio(false)}>Exit test studio</button>
-    <AppStudio activeTab="closet" onOpenAddPiece={() => {}} onOpenProfile={() => {}} />
+    <AppStudio activeTab={studio === 'saved' ? 'saved' : 'closet'} onOpenAddPiece={() => {}} onOpenProfile={() => {}} />
   </>;
   return <>
     <button onClick={() => setPanel('intro')}>Test onboarding</button>
@@ -59,6 +60,13 @@ function Probe() {
     <button onClick={() => deleteClosetItem(closet[0].id)}>Remove sample</button>
     <span data-testid="count">{closet.length}</span>
     {closet.map(i => <img alt={i.name} key={i.id} src={i.imageUrl} />)}
+    <span data-testid="profile-name">{profile.name}</span>
+    <button onClick={async () => {
+      await apiClient.post('/outfits', {name:'Test combination', style:'other', status:'saved', occasion:'casual',
+        clothingItemIds:[closet[0].id.slice(8)]});
+      setStudio('saved');
+    }}>Seed look</button>
+    <button onClick={() => setStudio('saved')}>Test saved</button>
     <button onClick={() => setOpen(true)}>Open settings</button>
     <SettingsModal isOpen={open} onClose={() => setOpen(false)} /></>;
 }
@@ -151,6 +159,10 @@ try:
                 sync.click()
                 expect(page.get_by_text('1 photos uploaded', exact=False)).to_be_visible()
                 expect(consent).not_to_be_checked()
+                page.get_by_text('Test saved', exact=True).dispatch_event('click')
+                page.get_by_role('button', name='Upload profile', exact=True).click()
+                expect(page.get_by_text('Account profile updated.', exact=True)).to_be_visible()
+                page.get_by_test_id('exit').dispatch_event('click')
                 stale = page
                 continue
             elif step == 1:
@@ -161,6 +173,17 @@ try:
                 img = page.get_by_alt_text('Black tee')
                 assert '/wardrobe/images/' in img.get_attribute('src')
                 expect(img).to_have_js_property('naturalWidth', 32)
+                page.get_by_text('Seed look', exact=True).dispatch_event('click')
+                page.get_by_role('button', name='Load profile', exact=True).click(timeout=12000)
+                expect(page.get_by_text('Profile loaded.', exact=True)).to_be_visible()
+                merge = page.get_by_role('button', name='Merge saved looks')
+                merge.click()
+                expect(page.get_by_text('0 uploaded · 1 loaded · 0 skipped')).to_be_visible()
+                merge.click()
+                expect(page.get_by_text('0 uploaded · 0 loaded · 0 skipped')).to_be_visible()
+                page.get_by_test_id('exit').dispatch_event('click')
+                expect(page.get_by_test_id('profile-name')).to_have_text('Updated Weaver')
+                print('Account profile and repeated saved look merge verified in Chrome')
                 page.get_by_text('Rename sample').dispatch_event('click')
                 expect(page.get_by_alt_text('Edited tee')).to_have_count(1)
                 sync.click()
