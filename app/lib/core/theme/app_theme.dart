@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'otd_tokens.dart';
 
 class AppTheme {
@@ -30,231 +29,65 @@ class AppTheme {
   static const Color silkWhite = OtdTokens.obsidianText;
   static const Color mutedSilver = OtdTokens.obsidianTextMuted;
 
-  // 1. Luxury Dark Theme (Obsidian + Gold)
-  static ThemeData get luxuryDarkTheme {
-    return ThemeData(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: OtdTokens.obsidianCanvas,
-      primaryColor: OtdTokens.gold,
-      extensions: const [OtdColors.dark],
-      colorScheme: const ColorScheme.dark(
-        primary: OtdTokens.gold,
-        onPrimary: OtdTokens.espresso,
-        secondary: OtdTokens.goldLight,
-        onSecondary: OtdTokens.espresso,
-        surface: OtdTokens.obsidianCard,
-        onSurface: OtdTokens.obsidianText,
-        error: Color(0xFFCF6679),
-      ),
-      cardTheme: CardThemeData(
-        color: OtdTokens.obsidianCard,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(OtdTokens.radiusCard),
-          side: const BorderSide(color: OtdTokens.obsidianBorder, width: 1),
-        ),
-      ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: OtdTokens.obsidianCanvas,
-        elevation: 0,
-        centerTitle: false,
-        titleTextStyle: GoogleFonts.cormorantGaramond(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.5,
-          color: OtdTokens.obsidianText,
-        ),
-        iconTheme: const IconThemeData(color: OtdTokens.obsidianText),
-      ),
-      textTheme: TextTheme(
-        displayLarge: GoogleFonts.cormorantGaramond(
-          fontSize: 34,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
-          color: OtdTokens.obsidianText,
-        ),
-        displayMedium: GoogleFonts.cormorantGaramond(
-          fontSize: 26,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.2,
-          color: OtdTokens.obsidianText,
-        ),
-        headlineSmall: GoogleFonts.cormorantGaramond(
-          fontSize: 21,
-          fontWeight: FontWeight.w600,
-          color: OtdTokens.obsidianText,
-        ),
-        titleMedium: GoogleFonts.inter(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: OtdTokens.obsidianText,
-        ),
-        bodyLarge: GoogleFonts.inter(
-          fontSize: 15,
-          color: OtdTokens.obsidianText,
-          height: 1.45,
-        ),
-        bodyMedium: GoogleFonts.inter(
-          fontSize: 13.5,
-          color: OtdTokens.obsidianTextMuted,
-          height: 1.4,
-        ),
-        labelLarge: GoogleFonts.inter(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.3,
-          color: OtdTokens.espresso,
-        ),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: OtdTokens.gold,
-          foregroundColor: OtdTokens.espresso,
-          elevation: 0,
-          minimumSize: const Size.fromHeight(OtdTokens.buttonHeight),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OtdTokens.radiusButton),
-          ),
-          textStyle: GoogleFonts.inter(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.2,
-          ),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: OtdTokens.obsidianCard,
-        hintStyle: GoogleFonts.inter(color: OtdTokens.obsidianTextMuted, fontSize: 13.5),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(OtdTokens.radiusInput),
-          borderSide: const BorderSide(color: OtdTokens.obsidianBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(OtdTokens.radiusInput),
-          borderSide: const BorderSide(color: OtdTokens.obsidianBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(OtdTokens.radiusInput),
-          borderSide: const BorderSide(color: OtdTokens.gold, width: 1.5),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      ),
-    );
-  }
+  static final ThemeData luxuryLightTheme = _build(OtdColors.light);
+  static final ThemeData luxuryDarkTheme = _build(OtdColors.dark);
 
-  // 2. Luxury Ivory Silk Light Theme (Ivory + Espresso + Gold)
-  static ThemeData get luxuryLightTheme {
-    return ThemeData(
-      brightness: Brightness.light,
-      scaffoldBackgroundColor: OtdTokens.ivoryCanvas,
-      primaryColor: OtdTokens.espresso,
-      extensions: const [OtdColors.light],
-      colorScheme: const ColorScheme.light(
-        primary: OtdTokens.espresso,
-        onPrimary: OtdTokens.white,
-        secondary: OtdTokens.gold,
-        onSecondary: OtdTokens.white,
-        surface: OtdTokens.ivoryCard,
-        onSurface: OtdTokens.espresso,
-        error: Color(0xFFB00020),
+  static ThemeData _build(OtdColors c) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: OtdTokens.goldDeep,
+      brightness: c.isDark ? Brightness.dark : Brightness.light,
+    ).copyWith(
+      primary: c.accent, onPrimary: c.isDark ? OtdTokens.espresso : Colors.white,
+      secondary: c.accentDeep, surface: c.card, onSurface: c.textPrimary,
+      onSurfaceVariant: c.textSecondary, outline: c.border, outlineVariant: c.borderSubtle,
+      surfaceContainerHighest: c.cardElevated,
+    );
+    OutlineInputBorder field(Color stroke, [double width = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(OtdTokens.radiusInput),
+      borderSide: BorderSide(color: stroke, width: width),
+    );
+    const shape = StadiumBorder();
+    const size = Size(0, 48);
+    final text = OtdTokens.buttonText();
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: 'Inter');
+    return base.copyWith(
+      extensions: [c], scaffoldBackgroundColor: c.canvas, canvasColor: c.canvas,
+      primaryColor: c.accent, dividerColor: c.border,
+      dividerTheme: DividerThemeData(color: c.borderSubtle, thickness: 1, space: 1),
+      iconTheme: IconThemeData(color: c.textPrimary, size: 22),
+      appBarTheme: AppBarTheme(backgroundColor: c.canvas, foregroundColor: c.textPrimary,
+        elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
+        titleTextStyle: OtdTokens.headingMedium(color: c.textPrimary, weight: FontWeight.w700)),
+      textTheme: base.textTheme.copyWith(
+        displayLarge: OtdTokens.headingLarge(color: c.textPrimary),
+        displayMedium: OtdTokens.headingMedium(color: c.textPrimary),
+        headlineSmall: OtdTokens.headingSmall(color: c.textPrimary),
+        titleMedium: OtdTokens.bodyLarge(color: c.textPrimary, weight: FontWeight.w600),
+        bodyLarge: OtdTokens.bodyLarge(color: c.textPrimary),
+        bodyMedium: OtdTokens.bodyMedium(color: c.textSecondary),
+        bodySmall: OtdTokens.bodySmall(color: c.textMuted),
       ),
-      cardTheme: CardThemeData(
-        color: OtdTokens.ivoryCard,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(OtdTokens.radiusCard),
-          side: const BorderSide(color: OtdTokens.ivoryBorder, width: 1),
-        ),
-      ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: OtdTokens.ivoryCanvas,
-        elevation: 0,
-        centerTitle: false,
-        titleTextStyle: GoogleFonts.cormorantGaramond(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.5,
-          color: OtdTokens.espresso,
-        ),
-        iconTheme: const IconThemeData(color: OtdTokens.espresso),
-      ),
-      textTheme: TextTheme(
-        displayLarge: GoogleFonts.cormorantGaramond(
-          fontSize: 34,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
-          color: OtdTokens.espresso,
-        ),
-        displayMedium: GoogleFonts.cormorantGaramond(
-          fontSize: 26,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.2,
-          color: OtdTokens.espresso,
-        ),
-        headlineSmall: GoogleFonts.cormorantGaramond(
-          fontSize: 21,
-          fontWeight: FontWeight.w600,
-          color: OtdTokens.espresso,
-        ),
-        titleMedium: GoogleFonts.inter(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: OtdTokens.espresso,
-        ),
-        bodyLarge: GoogleFonts.inter(
-          fontSize: 15,
-          color: OtdTokens.espressoBody,
-          height: 1.45,
-        ),
-        bodyMedium: GoogleFonts.inter(
-          fontSize: 13.5,
-          color: OtdTokens.espressoMuted,
-          height: 1.4,
-        ),
-        labelLarge: GoogleFonts.inter(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.3,
-          color: OtdTokens.white,
-        ),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: OtdTokens.espresso,
-          foregroundColor: OtdTokens.white,
-          elevation: 0,
-          minimumSize: const Size.fromHeight(OtdTokens.buttonHeight),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OtdTokens.radiusButton),
-          ),
-          textStyle: GoogleFonts.inter(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.2,
-          ),
-        ),
-      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(
+        foregroundColor: c.primaryButtonText, backgroundColor: c.primaryButtonBg,
+        minimumSize: size, shape: shape, elevation: 0, textStyle: text)),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
+        foregroundColor: c.primaryButtonText, backgroundColor: c.primaryButtonBg,
+        minimumSize: size, shape: shape, textStyle: text)),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
+        foregroundColor: c.textPrimary, side: BorderSide(color: c.border), minimumSize: size, shape: shape)),
       inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: OtdTokens.ivoryCard,
-        hintStyle: GoogleFonts.inter(color: OtdTokens.espressoMuted, fontSize: 13.5),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(OtdTokens.radiusInput),
-          borderSide: const BorderSide(color: OtdTokens.ivoryBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(OtdTokens.radiusInput),
-          borderSide: const BorderSide(color: OtdTokens.ivoryBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(OtdTokens.radiusInput),
-          borderSide: const BorderSide(color: OtdTokens.gold, width: 1.5),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        filled: true, fillColor: c.card, hintStyle: OtdTokens.bodyMedium(color: c.textMuted),
+        enabledBorder: field(c.border), border: field(c.border), focusedBorder: field(c.accent, 1.5),
+        errorBorder: field(scheme.error), focusedErrorBorder: field(scheme.error, 1.5),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       ),
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: c.canvas, surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24)))),
+      snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating,
+        backgroundColor: c.textPrimary, contentTextStyle: OtdTokens.bodyMedium(color: c.canvas),
+        actionTextColor: c.canvas, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+      cardTheme: CardThemeData(color: c.card, elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(OtdTokens.radiusCard))),
     );
   }
 }
