@@ -198,13 +198,35 @@ class AccountRepository extends AuthRepository {
     onExpired?.call();
   }
 
+  Future<String> uploadPhoto(int owner, String itemId, List<int> bytes) async {
+    if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+      throw const AccountError('Choose an image up to 5 MB.');
+    }
+    bool matches(List<int> prefix, [int offset = 0]) =>
+        bytes.length >= prefix.length + offset &&
+        listEquals(bytes.sublist(offset, offset + prefix.length), prefix);
+    final type = matches([255, 216, 255]) ? 'jpeg'
+        : matches([137, 80, 78, 71, 13, 10, 26, 10]) ? 'png'
+        : matches('RIFF'.codeUnits) && matches('WEBP'.codeUnits, 8) ? 'webp' : null;
+    if (type == null) throw const AccountError('Use a JPEG, PNG or WebP photo.');
+    final result = await request(owner, 'POST', '/wardrobe/$itemId/image',
+        multipart: () => FormData.fromMap({
+          'image': MultipartFile.fromBytes(bytes, filename: 'garment.$type',
+              contentType: DioMediaType('image', type)),
+        }));
+    if (result['success'] != true || result['data']['itemId'] != itemId) {
+      throw const AccountError('Photo upload was not confirmed.');
+    }
+    return result['data']['image']['fileId'] as String;
+  }
+
   Future<dynamic> request(int owner, String method, String path,
-      {Map<String, dynamic>? data, Map<String, dynamic>? query}) async {
+      {Map<String, dynamic>? data, FormData Function()? multipart, Map<String, dynamic>? query}) async {
     for (var attempt = 0; attempt < 2; attempt++) {
       final current = _session;
       if (current == null || owner != _epoch) break;
       try {
-        final response = await _http.request<dynamic>(path, data: data, queryParameters: query,
+        final response = await _http.request<dynamic>(path, data: multipart?.call() ?? data, queryParameters: query,
             options: Options(method: method, headers: {'Authorization': 'Bearer ${current.tokens.accessToken}'}));
         if (owner != _epoch) break;
         return response.data;
