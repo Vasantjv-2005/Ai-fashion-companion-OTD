@@ -1,3 +1,5 @@
+import 'package:fashion_companion_app/features/outfits/screens/daily_otd_screen.dart';
+import 'package:fashion_companion_app/shared/widgets/otd_bottom_nav.dart';
 import 'package:fashion_companion_app/features/outfits/stylist_repository.dart';
 import 'package:fashion_companion_app/features/outfits/screens/interactive_stylist_screen.dart';
 import 'package:fashion_companion_app/features/auth/screens/onboarding_about_screen.dart';
@@ -40,6 +42,57 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
+
+  for (final width in [320.0, 360.0, 411.0]) {
+    for (final dark in [false, true]) {
+      for (final scale in [1.0, 1.3, 1.6]) {
+        testWidgets('Home and generated look at $width dp, dark=$dark, text=$scale', (tester) async {
+          tester.view.physicalSize = Size(width * 2, 1600);
+          tester.view.devicePixelRatio = 2;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          await tester.pumpWidget(ProviderScope(
+            overrides: [wardrobeRepositoryProvider.overrideWithValue(_ClosetFixture())],
+            child: MaterialApp(
+              theme: dark ? AppTheme.luxuryDarkTheme : AppTheme.luxuryLightTheme,
+              home: MediaQuery(
+                data: MediaQueryData(size: Size(width, 800), textScaler: TextScaler.linear(scale)),
+                child: Scaffold(
+                  body: const DailyOtdScreen(),
+                  bottomNavigationBar: OtdBottomNav(currentIndex: 0,
+                    onTabSelected: (_) {}, onCreatePressed: () {}),
+                ),
+              ),
+            ),
+          ));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          Future<void> press(String label) async {
+            final target = find.text(label);
+            await tester.ensureVisible(target);
+            await tester.pumpAndSettle();
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          }
+          await press('More shortcuts');
+          expect(find.text('Closet gaps'), findsOneWidget);
+          await press('Choose your own details');
+          await press('Date night');
+          expect(find.text('Today’s look'), findsOneWidget);
+          expect(find.text('Silk dress'), findsOneWidget);
+          await press('Why this works');
+          await press('Save look');
+          expect(find.text('Remove from saved'), findsOneWidget);
+          for (final label in ['Today’s look', 'Smart casual', 'More casual', 'Remove from saved']) {
+            final rect = tester.getRect(find.text(label));
+            expect(rect.left, greaterThanOrEqualTo(0));
+            expect(rect.right, lessThanOrEqualTo(width));
+          }
+        });
+      }
+    }
+  }
 
   testWidgets('Stylist opens, handles a missing shoe and clears the conversation', (tester) async {
     tester.view.physicalSize = const Size(360, 740);
