@@ -72,11 +72,7 @@ class CommunityFeedScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundImage: NetworkImage(post.userAvatar),
-                  backgroundColor: colors.canvas,
-                ),
+                LuxuryImage(imageUrl: post.userAvatar, width: 40, height: 40, borderRadius: 20),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -93,21 +89,7 @@ class CommunityFeedScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: colors.accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: colors.accent.withValues(alpha: 0.3)),
-                  ),
-                  child: Text(
-                    post.vibeTag,
-                    style: OtdTokens.caption(
-                      color: colors.accent,
-                      weight: FontWeight.w700,
-                    ).copyWith(letterSpacing: 0.6),
-                  ),
-                ),
+
               ],
             ),
           ),
@@ -127,6 +109,7 @@ class CommunityFeedScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(post.vibeTag, style: OtdTokens.caption(color: colors.accent)),
                 Text(
                   post.outfitTitle,
                   style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700).copyWith(fontSize: 22),
