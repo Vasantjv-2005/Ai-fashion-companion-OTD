@@ -48,6 +48,7 @@ jobs:
         working-directory: .
         env:
           NODE_ENV: test
+          FRONTEND_URL: http://127.0.0.1:5173
           MONGODB_URI: mongodb://127.0.0.1:27017/otd_ci
           AI_SERVICE_URL: http://127.0.0.1:8000
           HF_HUB_OFFLINE: '1'
