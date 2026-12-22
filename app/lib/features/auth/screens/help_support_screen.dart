@@ -16,26 +16,12 @@ class HelpSupportScreen extends StatelessWidget {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'CONCIERGE & ADVISORY',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Help & Support',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Help', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: ListView(
@@ -48,7 +34,7 @@ class HelpSupportScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: colors.card,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: colors.border),
               ),
               child: Column(
@@ -70,7 +56,7 @@ class HelpSupportScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Styling Advisory',
+                              'Using OTD',
                               style: OtdTokens.headingSmall(color: colors.textPrimary),
                             ),
                             Text(
@@ -84,7 +70,7 @@ class HelpSupportScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Frequently Asked Questions and guidance on maximizing your digital wardrobe.',
+                    'Common questions about your closet.',
                     style: OtdTokens.bodyMedium(color: colors.textSecondary),
                   ),
                 ],
@@ -95,7 +81,7 @@ class HelpSupportScreen extends StatelessWidget {
             _buildFaq(
               question: 'How does OTD match outfits to weather and venues?',
               answer:
-                  'OTD evaluates your local temperature, humidity, and forecast alongside the dress code and ambience of your destination. Our rule-based curation engine selects harmonious color palettes, appropriate layer weights, and formalities tailored to your calibrated style DNA.',
+                  'The planner matches pieces in your closet to the occasion and temperature. Weather is sample data in this build.',
               colors: colors,
             ),
             const SizedBox(height: 12),
@@ -103,7 +89,7 @@ class HelpSupportScreen extends StatelessWidget {
             _buildFaq(
               question: 'How do I add pieces to my Digital Closet?',
               answer:
-                  'Navigate to the Closet tab and tap the gold "+" button (or select "Add Piece"). You can photograph items directly with your camera against a neutral background or upload existing photos from your gallery. OTD identifies category, color, and formality.',
+                  'Open Closet and tap +, then choose Camera or Gallery. Review the details before saving.',
               colors: colors,
             ),
             const SizedBox(height: 12),
@@ -119,46 +105,16 @@ class HelpSupportScreen extends StatelessWidget {
             _buildFaq(
               question: 'Can I use OTD completely offline?',
               answer:
-                  'Yes. OTD bundles all luxury fonts (Cormorant Garamond & Inter) directly in the app bundle and caches your wardrobe items on-device. Curation, Try-On previews, and Stylist consultations operate seamlessly without internet connectivity.',
+                  'The demo works with local wardrobe data. Online images, recognition and connected account transfers require a connection.',
               colors: colors,
             ),
             const SizedBox(height: 24),
 
-            // Contact Concierge Card
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: colors.isDark ? const Color(0xFF161412) : const Color(0xFFF2ECE1),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: colors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Need Personalized Assistance?',
-                    style: OtdTokens.bodyLarge(color: colors.textPrimary, weight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Reach our private styling concierge team for questions regarding tailoring, calibration, or technical questions.',
-                    style: OtdTokens.bodySmall(color: colors.textSecondary),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Icon(Iconsax.sms, size: 16, color: colors.accent),
-                      const SizedBox(width: 8),
-                      Text(
-                        'concierge@otd-atelier.luxury',
-                        style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
+            Text('Testing OTD 1.1.0', style: OtdTokens.headingSmall(color: colors.textPrimary)),
+              const SizedBox(height: 8),
+              Text('If something looks wrong, note your phone model, text size and theme. Include a screenshot with personal details covered.',
+                style: OtdTokens.bodyMedium(color: colors.textSecondary)),
+              const SizedBox(height: 24),
           ],
         ),
       ),
