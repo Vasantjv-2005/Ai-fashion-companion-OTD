@@ -71,16 +71,8 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.47.7'
-      - name: Prepare missing iOS runner in CI only
-        run: |
-          if [ ! -d ios ]; then
-            flutter create --no-pub --platforms=ios --org com.otd --project-name fashion_companion_app "$RUNNER_TEMP/scaffold"
-            cp -R "$RUNNER_TEMP/scaffold/ios" ios
-            plutil -replace CFBundleDisplayName -string OTD ios/Runner/Info.plist
-            plutil -insert NSCameraUsageDescription -string 'Take photos of clothes for your wardrobe.' ios/Runner/Info.plist
-            plutil -insert NSPhotoLibraryUsageDescription -string 'Choose clothing photos for your wardrobe.' ios/Runner/Info.plist
-          fi
-      - run: flutter pub get
+      - name: Prepare iOS runner and validate photo permissions
+        run: bash prepare_ios.sh
       - run: flutter build ios --simulator --debug
       - name: Launch on an iPhone simulator and verify the process stays alive
         timeout-minutes: 8
