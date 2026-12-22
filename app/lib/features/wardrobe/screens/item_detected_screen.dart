@@ -32,7 +32,7 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
   late int _formality;
   late double _confidence;
   late String _imagePath;
-  String _brand = 'Designer Essential';
+  String _brand = '';
 
   @override
   void initState() {
@@ -102,7 +102,7 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
       season: 'All Season',
       imageUrl: _imagePath,
       timesWorn: 0,
-      purchasePrice: 150.0,
+      purchasePrice: 0,
       addedDate: DateTime.now(),
     );
 
@@ -149,7 +149,7 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Item Detected',
+          'Review garment',
           style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
         ),
       ),
@@ -196,7 +196,7 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
                           const Icon(Iconsax.magic_star, size: 14, color: OtdTokens.gold),
                           const SizedBox(width: 6),
                           Text(
-                            '${(_confidence * 100).round()}% CONFIDENCE',
+                            !Endpoints.live ? 'DEMO' : _confidence < 0 ? 'MANUAL' : '${(_confidence * 100).round()}% CONFIDENCE',
                             style: OtdTokens.label(
                               color: OtdTokens.goldLight,
                               weight: FontWeight.w700,
