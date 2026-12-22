@@ -22,7 +22,7 @@ class _OnboardingGoalsScreenState extends ConsumerState<OnboardingGoalsScreen> {
   final List<Map<String, dynamic>> _goalsList = [
     {
       'title': 'Everyday Looks',
-      'subtitle': 'Effortless daily chic for any regular day',
+      'subtitle': 'Everyday outfits',
       'icon': Iconsax.sun_1,
     },
     {
@@ -139,24 +139,15 @@ class _OnboardingGoalsScreenState extends ConsumerState<OnboardingGoalsScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Select the moments you want OTD to inspire and elevate. You can select multiple.',
+                      'Choose as many occasions as you like.',
                       style: OtdTokens.bodyMedium(color: colors.textMuted),
                     ),
 
                     const SizedBox(height: 20),
 
                     // 2-Column Grid of Goals
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: MediaQuery.sizeOf(context).width < 350 ||
-                            MediaQuery.textScalerOf(context).scale(14) > 18 ? 1 : 2,
-                        mainAxisExtent: 88 + MediaQuery.textScalerOf(context).scale(78),
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                      ),
-                      itemCount: _goalsList.length,
+                    ChoiceLayout(
+                itemCount: _goalsList.length,
                       itemBuilder: (context, index) {
                         final item = _goalsList[index];
                         final title = item['title'] as String;
