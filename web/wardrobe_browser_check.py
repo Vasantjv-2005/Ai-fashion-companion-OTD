@@ -22,10 +22,13 @@ import { AuthProvider } from './src/context/AuthContext';
 import { ThemeProvider, ClosetProvider } from './src/context/StudioProviders';
 import { useAuth } from './src/hooks/useAuth';
 import { useCloset } from './src/context/ClosetContext';
+import { UserProfileModal } from './src/components/UserProfileModal';
+import { OnboardingModal } from './src/components/OnboardingModal';
 import { SettingsModal } from './src/components/ui/SettingsModal';
 function Probe() {
   const [open, setOpen] = React.useState(false);
   const [studio, setStudio] = React.useState(false);
+  const [panel, setPanel] = React.useState('');
   const auth = useAuth();
   const {closet, addClosetItem, updateClosetItem, deleteClosetItem} = useCloset();
   if (auth.isInitializing) return null;
@@ -45,7 +48,12 @@ function Probe() {
     <button data-testid="exit" onClick={() => setStudio(false)}>Exit test studio</button>
     <AppStudio activeTab="closet" onOpenAddPiece={() => {}} onOpenProfile={() => {}} />
   </BrowserRouter>;
-  return <><button onClick={() => setStudio(true)}>Test studio</button><button onClick={add}>Add sample</button>
+  return <>
+    <button onClick={() => setPanel('intro')}>Test onboarding</button>
+    <button onClick={() => setPanel('profile')}>Test profile</button>
+    <UserProfileModal isOpen={panel === 'profile'} onClose={() => setPanel('')} />
+    <OnboardingModal isOpen={panel === 'intro'} onClose={() => setPanel('')} />
+    <button onClick={() => setStudio(true)}>Test studio</button><button onClick={add}>Add sample</button>
     <button onClick={() => updateClosetItem(closet[0].id, {name:'Edited tee'})}>Rename sample</button>
     <button onClick={() => updateClosetItem(closet[0].id, {name:'My tee'})}>Another edit</button>
     <button onClick={() => deleteClosetItem(closet[0].id)}>Remove sample</button>
@@ -57,6 +65,37 @@ function Probe() {
 createRoot(document.getElementById('root')).render(
   <ThemeProvider><AuthProvider><ClosetProvider><Probe /></ClosetProvider></AuthProvider></ThemeProvider>);
 ''')
+
+def check_profile(page):
+    page.set_viewport_size({'width': 360, 'height': 740})
+    page.get_by_role('button', name='Test onboarding').click()
+    name = page.locator('#onboarding-name')
+    name.fill('   ')
+    advance = page.get_by_role('button', name='Continue to Measurements')
+    advance.click()
+    expect(name).to_be_focused()
+    expect(name).to_have_attribute('aria-invalid', 'true')
+    name.fill('  Sample Weaver  ')
+    advance.click()
+    expect(page.get_by_text('Measurements (Optional)', exact=True)).to_be_visible()
+    page.get_by_role('button', name='Close onboarding modal').click()
+    profile = page.get_by_role('button', name='Test profile')
+    profile.click()
+    field = page.locator('#profile-name-input')
+    expect(field).to_have_value('Sample Weaver')
+    field.fill('   ')
+    save = page.get_by_role('button', name='Save Style Preferences')
+    save.click()
+    expect(field).to_be_focused()
+    expect(field).to_have_attribute('aria-invalid', 'true')
+    field.fill('  Updated Weaver  ')
+    save.click()
+    expect(field).to_be_hidden()
+    profile.click()
+    expect(field).to_have_value('Updated Weaver')
+    page.get_by_role('button', name='Close modal', exact=True).click()
+    print('Onboarding and profile validation and reopening verified at 360px')
+
 
 def check_closet(page):
     page.get_by_role('button', name='Test studio').click()
@@ -96,6 +135,7 @@ try:
             page.get_by_role('button', name=action, exact=True).click(timeout=15000)
             if action == 'Register':
                 page.get_by_role('button', name='Add sample').click(timeout=12000)
+                check_profile(page)
                 check_closet(page)
             page.get_by_role('button', name='Open settings').click(timeout=12000)
             sync = page.get_by_role('button', name='Sync wardrobe')
