@@ -78,4 +78,15 @@ Use a disposable account and sample photos. Record the commit, device or simulat
 
 ### Scope of the demo
 
-The downloadable APK runs offline. Flutter weather, venue and community data are samples. The planner and Stylist use local rules. The planner score measures formality fit, so it cannot predict whether someone will like an outfit. Try-on provides a layered 2D preview. FashionCLIP recognition is a separate connected feature. Profile preferences are stored locally. Verify live account data against an approved HTTPS deployment before release. The iOS simulator launch check covers startup only. A signed build on a physical iPhone still needs testing.
+The downloadable APK runs offline. Flutter weather, venue and community data are samples. The planner and Stylist use local rules. The planner score measures formality fit, so it cannot predict whether someone will like an outfit. Try-on provides a layered 2D preview. FashionCLIP recognition is a separate connected feature. Profile preferences start locally. Name and palette can be transferred manually. Verify live account data against an approved HTTPS deployment before release. The iOS simulator launch check covers startup only. A signed build on a physical iPhone still needs testing.
+
+
+## Profile and saved look transfers
+
+Use an authenticated connected build and the same account on both devices. Deploy the Outfit model change with the API before trying merges. Older documents without saved status are excluded.
+
+1. Open Saved on web or Settings on mobile. Upload profile replaces the account display name and color palette. Load profile replaces those two local fields. Check that measurements and avatar selections stay unchanged.
+2. Sync the web wardrobe first. Save a look made from account garments. Merge saved looks on the originating device, then refresh the other wardrobe and merge there. Repeat and check for zero additions.
+3. Merge adds titles, garment references and basic occasions. Custom occasion labels may map to other or casual. It does not copy scores, favorite flags or full styling notes. Looks with missing pieces or unsupported titles can be skipped. Rebuild local looks with synced garments if IDs changed.
+4. Removing a local bookmark does not remove the remote copy. Merging can restore it. Avoid simultaneous merges from two devices because the API does not enforce unique combinations.
+5. In demo mode reset the wardrobe and looks. Check that profiles and photos remain and that connected accounts still have their wardrobe and saved looks.
