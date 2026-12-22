@@ -78,7 +78,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               children: [
                 // Serif Header
                 Text(
-                  'Create Account',
+                  'Create your account',
                   style: OtdTokens.headingLarge(
                     color: colors.textPrimary,
                     weight: FontWeight.w700,
@@ -124,7 +124,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
                 // Full Name Field
                 Text(
-                  'FULL NAME',
+                  'Your name',
                   style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.0),
                 ),
                 const SizedBox(height: 8),
@@ -151,13 +151,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
                 // Email Field
                 Text(
-                  'EMAIL ADDRESS',
+                  'Email',
                   style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.0),
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    textInputAction: TextInputAction.next,
                   style: OtdTokens.bodyLarge(color: colors.textPrimary),
                   decoration: InputDecoration(
                     hintText: 'name@example.com',
@@ -179,7 +181,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
                 // Password Field
                 Text(
-                  'PASSWORD',
+                  'Password',
                   style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.0),
                 ),
                 const SizedBox(height: 8),
@@ -212,9 +214,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
                 const SizedBox(height: 32),
 
-                // Primary Sign Up Button
+                // Primary Sign up Button
                 OtdButton(
-                  text: 'Sign Up',
+                  text: 'Sign up',
                   isLoading: authState.isLoading,
                   onPressed: _handleSignup,
                 ),
@@ -233,7 +235,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       GestureDetector(
                         onTap: () => context.go('/login'),
                         child: Text(
-                          'Log In',
+                          'Sign in',
                           style: OtdTokens.bodyMedium(
                             color: colors.textPrimary,
                             weight: FontWeight.w700,
