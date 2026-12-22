@@ -95,7 +95,8 @@ extension StringExtension on String {
 
 class AccountError implements Exception {
   final String message;
-  const AccountError(this.message);
+  final int? statusCode;
+  const AccountError(this.message, [this.statusCode]);
   @override
   String toString() => message;
 }
@@ -245,7 +246,7 @@ class AccountRepository extends AuthRepository {
         return response.data;
       } on DioException catch (e) {
         if (e.response?.statusCode != 401) {
-          throw const AccountError('Wardrobe request failed. Please try again.');
+          throw AccountError('Account request failed. Please try again.', e.response?.statusCode);
         }
         if (attempt == 1) {
           _expire(current);
