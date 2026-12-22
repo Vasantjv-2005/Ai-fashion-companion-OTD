@@ -52,7 +52,7 @@ class _AvatarScreenState extends ConsumerState<AvatarScreen> {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -61,22 +61,8 @@ class _AvatarScreenState extends ConsumerState<AvatarScreen> {
             }
           },
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'DIGITAL TWIN',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Your Avatar',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Your avatar', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -97,12 +83,12 @@ class _AvatarScreenState extends ConsumerState<AvatarScreen> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: colors.card,
-                    border: Border.all(color: colors.accent.withValues(alpha: 0.35), width: 2),
+                    border: Border.all(color: colors.accent.withValues(alpha: 0.16), width: 2),
                     boxShadow: [
                       BoxShadow(
-                        color: colors.accent.withValues(alpha: 0.18),
-                        blurRadius: 36,
-                        spreadRadius: 4,
+                        color: colors.accent.withValues(alpha: 0.05),
+                        blurRadius: 12,
+                        spreadRadius: 0,
                       ),
                     ],
                   ),
@@ -123,7 +109,7 @@ class _AvatarScreenState extends ConsumerState<AvatarScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
                   color: colors.card,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: colors.border),
                 ),
                 child: Text(
@@ -140,8 +126,8 @@ class _AvatarScreenState extends ConsumerState<AvatarScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'PRESET ARCHETYPES',
-                  style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 1.5),
+                  'Starting styles',
+                  style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 0.6),
                 ),
               ),
               const SizedBox(height: 10),
@@ -209,8 +195,8 @@ class _AvatarScreenState extends ConsumerState<AvatarScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'CUSTOMIZE AVATAR',
-                  style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 1.5),
+                  'Personalize',
+                  style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 0.6),
                 ),
               ),
               const SizedBox(height: 12),
@@ -219,7 +205,7 @@ class _AvatarScreenState extends ConsumerState<AvatarScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: colors.card,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: colors.border),
                 ),
                 child: Column(
