@@ -14,6 +14,9 @@ if fixture.exists() or client.exists():
 fixture.write_text('<div id="root"></div><script type="module" src="/wardrobe-check.jsx"></script>')
 client.write_text('''
 import React from 'react';
+import './src/index.css';
+import { BrowserRouter } from 'react-router-dom';
+import { AppStudio } from './src/components/AppStudio';
 import { createRoot } from 'react-dom/client';
 import { AuthProvider } from './src/context/AuthContext';
 import { ThemeProvider, ClosetProvider } from './src/context/StudioProviders';
@@ -22,6 +25,7 @@ import { useCloset } from './src/context/ClosetContext';
 import { SettingsModal } from './src/components/ui/SettingsModal';
 function Probe() {
   const [open, setOpen] = React.useState(false);
+  const [studio, setStudio] = React.useState(false);
   const auth = useAuth();
   const {closet, addClosetItem, updateClosetItem, deleteClosetItem} = useCloset();
   if (auth.isInitializing) return null;
@@ -37,7 +41,11 @@ function Probe() {
     addClosetItem({name:'Black tee', color:'black', category:'tops', subType:'tee',
       brand:'Sample', fit:'Regular', formality:1, icon:'T', imageUrl:canvas.toDataURL('image/jpeg')});
   }
-  return <><button onClick={add}>Add sample</button>
+  if (studio) return <BrowserRouter>
+    <button data-testid="exit" onClick={() => setStudio(false)}>Exit test studio</button>
+    <AppStudio activeTab="closet" onOpenAddPiece={() => {}} onOpenProfile={() => {}} />
+  </BrowserRouter>;
+  return <><button onClick={() => setStudio(true)}>Test studio</button><button onClick={add}>Add sample</button>
     <button onClick={() => updateClosetItem(closet[0].id, {name:'Edited tee'})}>Rename sample</button>
     <button onClick={() => updateClosetItem(closet[0].id, {name:'My tee'})}>Another edit</button>
     <button onClick={() => deleteClosetItem(closet[0].id)}>Remove sample</button>
@@ -50,6 +58,34 @@ createRoot(document.getElementById('root')).render(
   <ThemeProvider><AuthProvider><ClosetProvider><Probe /></ClosetProvider></AuthProvider></ThemeProvider>);
 ''')
 
+def check_closet(page):
+    page.get_by_role('button', name='Test studio').click()
+    controls = page.get_by_role('group', name='Closet filters')
+    search = controls.get_by_label('Search garments in closet')
+    levels = controls.get_by_label('Filter by formality tier')
+    sort = controls.get_by_label('Sort wardrobe garments')
+    expect(search).to_be_visible(timeout=15000)
+    for width in [360, 768, 1366]:
+        page.set_viewport_size({'width': width, 'height': 820})
+        for field in [search, levels, sort]:
+            box = field.bounding_box()
+            assert box and box['x'] >= 0 and box['x'] + box['width'] <= width + 1, (width, box)
+            assert box['height'] >= 40, (width, box)
+        search.fill('SAMPLE   black')
+        expect(controls.get_by_role('status')).to_have_text('1 of 1 piece')
+        levels.select_option('5')
+        expect(page.get_by_text('No matching pieces', exact=True)).to_be_visible()
+        controls.get_by_role('button', name='Clear filters').click()
+        expect(levels).to_have_value('all')
+        expect(search).to_have_value('')
+        search.fill('missing')
+        search.press('Escape')
+        expect(search).to_have_value('')
+        expect(page.get_by_role('button', name='Inspect Black tee', exact=False)).to_be_visible()
+    page.get_by_test_id('exit').dispatch_event('click')
+    print('Studio closet controls verified at 360, 768 and 1366 pixels')
+
+
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome')
@@ -60,6 +96,7 @@ try:
             page.get_by_role('button', name=action, exact=True).click(timeout=15000)
             if action == 'Register':
                 page.get_by_role('button', name='Add sample').click(timeout=12000)
+                check_closet(page)
             page.get_by_role('button', name='Open settings').click(timeout=12000)
             sync = page.get_by_role('button', name='Sync wardrobe')
             expect(sync).to_be_visible(timeout=12000)
