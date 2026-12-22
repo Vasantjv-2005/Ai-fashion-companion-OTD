@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:iconsax/iconsax.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../try_on/try_on_renderer.dart';
 import '../../../core/theme/otd_tokens.dart';
 import '../../../shared/models/fashion_models.dart';
 import '../../../shared/widgets/luxury_image.dart';
@@ -34,7 +34,7 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
       if (mounted && _scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
+          duration: const Duration(milliseconds: 180),
           curve: Curves.easeOut,
         );
       }
@@ -159,7 +159,7 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
             // Suggestion Quick Chips
             if (!chatState.isThinking && chatState.messages.isNotEmpty && chatState.messages.last.suggestions.isNotEmpty)
               Container(
-                height: 40,
+                height: 28 + MediaQuery.textScalerOf(context).scale(18),
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
@@ -190,6 +190,7 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
                   Expanded(
                     child: TextField(
                       controller: _inputController,
+                    minLines: 1, maxLines: 3,
                     textInputAction: TextInputAction.send,
                       style: OtdTokens.bodyMedium(color: colors.textPrimary),
                       decoration: InputDecoration(
@@ -216,14 +217,14 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
                   ),
                   const SizedBox(width: 10),
                   Container(
-                    width: 46,
-                    height: 46,
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
                       color: colors.accent,
                       shape: BoxShape.circle,
                     ),
                     child: IconButton(
-                      icon: const Icon(Icons.arrow_upward, size: 22, color: AppTheme.noir),
+                      icon: Icon(Icons.arrow_upward, size: 22, color: colors.primaryButtonText),
                       tooltip: 'Send message',
                     onPressed: chatState.isThinking ? null : () => _sendMessage(),
                     ),
@@ -267,20 +268,20 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: isUser ? colors.accent : colors.card,
+                    color: isUser ? colors.primaryButtonBg : colors.card,
                     borderRadius: BorderRadius.circular(18).copyWith(
                       bottomRight: isUser ? const Radius.circular(4) : null,
                       bottomLeft: !isUser ? const Radius.circular(4) : null,
                     ),
                     border: Border.all(
-                      color: isUser ? colors.accent : colors.border,
+                      color: isUser ? colors.primaryButtonBg : colors.border,
                     ),
                     boxShadow: OtdTokens.softShadow(isDark: colors.isDark, blur: 8, offsetY: 2),
                   ),
                   child: Text(
                     message.text,
                     style: OtdTokens.bodyMedium(
-                      color: isUser ? AppTheme.noir : colors.textPrimary,
+                      color: isUser ? colors.primaryButtonText : colors.textPrimary,
                     ),
                   ),
                 ),
@@ -350,7 +351,7 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
           ),
           const SizedBox(height: 10),
 
-          // Actions: View In Result & Try On
+          // Actions: View In Result & Try on
           Row(
             children: [
               Expanded(
@@ -364,7 +365,7 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
                     ref.read(curatedOutfitProvider.notifier).setOutfit(outfit);
                     context.push('/plan/result');
                   },
-                  child: Text('Inspect Look', style: OtdTokens.label(color: colors.textPrimary)),
+                  child: Text('Details', style: OtdTokens.label(color: colors.textPrimary)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -372,15 +373,16 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    backgroundColor: colors.accent,
-                    foregroundColor: AppTheme.noir,
+                    backgroundColor: colors.primaryButtonBg,
+                    foregroundColor: colors.primaryButtonText,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: () {
                     ref.read(curatedOutfitProvider.notifier).setOutfit(outfit);
+                    ref.read(tryOnProvider.notifier).loadFromOutfit(outfit);
                     context.push('/try-on');
                   },
-                  child: Text('Try On', style: OtdTokens.label(color: AppTheme.noir, weight: FontWeight.w700)),
+                  child: Text('Try on', style: OtdTokens.label(color: colors.primaryButtonText, weight: FontWeight.w700)),
                 ),
               ),
             ],
