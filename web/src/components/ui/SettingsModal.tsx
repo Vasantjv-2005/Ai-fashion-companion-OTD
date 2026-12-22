@@ -61,15 +61,17 @@ const SettingsModalDialog: React.FC<Omit<SettingsModalProps, 'isOpen'>> = ({
   const { isAuthenticated } = useAuth();
   const { syncWardrobe } = useCloset();
   const [busy, setBusy] = useState(false);
+  const [includePhotos, setIncludePhotos] = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
   const syncItems = async () => {
     setBusy(true);
     setSyncMessage('Connecting to your wardrobe…');
     try {
-      setSyncMessage(await syncWardrobe());
+      setSyncMessage(await syncWardrobe(includePhotos));
     } catch {
       setSyncMessage('Sync interrupted. Some items may have uploaded. Check your connection and retry.');
     } finally {
+      setIncludePhotos(false);
       setBusy(false);
     }
   };
@@ -282,8 +284,13 @@ const SettingsModalDialog: React.FC<Omit<SettingsModalProps, 'isOpen'>> = ({
             <section className="space-y-2 border-b border-current/10 pb-4">
               <h4 className="font-semibold text-[var(--text-heading)] text-sm">Account wardrobe</h4>
               <p className="text-[var(--text-muted)] leading-relaxed">
-                Import new items and upload active pieces you added here. Photos, edits and deletions stay on this device. Matching items are skipped.
+                Import new items and upload active pieces you added here. Edits and deletions stay on this device. Matching items are skipped.
               </p>
+              <label className="flex items-start gap-2 py-1">
+                <input type="checkbox" checked={includePhotos} disabled={busy}
+                  onChange={event => setIncludePhotos(event.target.checked)} />
+                <span>Include local photos for active items missing a picture. Anyone with the image link can view it. JPEG, PNG or WebP up to 5 MB.</span>
+              </label>
               <button type="button" disabled={busy} onClick={syncItems}
                 className="rounded-full border border-current px-4 py-2 font-semibold disabled:opacity-60">
                 {busy ? 'Syncing…' : 'Sync new items'}
