@@ -1,3 +1,6 @@
+import 'package:fashion_companion_app/features/outfits/stylist_repository.dart';
+import 'package:fashion_companion_app/features/outfits/screens/interactive_stylist_screen.dart';
+import 'package:fashion_companion_app/features/auth/screens/onboarding_about_screen.dart';
 import 'package:fashion_companion_app/features/wardrobe/screens/wardrobe_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,11 +29,84 @@ class _ClosetFixture extends MockWardrobeRepository {
   ];
 }
 
+class _UnavailableCloset extends MockWardrobeRepository {
+  @override
+  Future<List<WardrobeItem>> getWardrobeItems() async => throw StateError('offline');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('Stylist opens, handles a missing shoe and clears the conversation', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [wardrobeRepositoryProvider.overrideWithValue(_ClosetFixture())],
+      child: MaterialApp(theme: AppTheme.luxuryLightTheme, home: const InteractiveStylistStudioScreen()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Swap my shoes');
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('another matching pair'), findsOneWidget);
+    expect(find.text('Add a piece to closet'), findsOneWidget);
+    await tester.tap(find.byTooltip('New chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Swap my shoes'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('Starting a new chat invalidates outstanding requests and ignores duplicate sends', () async {
+    final container = ProviderContainer(overrides: [
+      wardrobeRepositoryProvider.overrideWithValue(_ClosetFixture()),
+    ]);
+    addTearDown(container.dispose);
+    final chat = container.read(stylistChatProvider.notifier);
+    final pending = chat.sendMessage('Style me');
+    await chat.sendMessage('Second request');
+    expect(container.read(stylistChatProvider).messages.length, 2);
+    chat.clearChat();
+    await pending;
+    expect(container.read(stylistChatProvider).messages.length, 1);
+    expect(container.read(stylistChatProvider).isThinking, isFalse);
+    expect(container.read(curatedOutfitProvider).value, isNull);
+  });
+
+  test('Wardrobe failures leave the stylist ready for another request', () async {
+    final container = ProviderContainer(overrides: [
+      wardrobeRepositoryProvider.overrideWithValue(_UnavailableCloset()),
+    ]);
+    addTearDown(container.dispose);
+    await container.read(stylistChatProvider.notifier).sendMessage('Try sneakers');
+    final chat = container.read(stylistChatProvider);
+    expect(chat.isThinking, isFalse);
+    expect(chat.messages.last.suggestions, ['Try sneakers']);
+  });
+
+  testWidgets('Onboarding restores saved centimeters and bounds the weight slider', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final original = container.read(userProfileProvider);
+    final saved = await container.read(userProfileProvider.notifier).saveProfile(
+      original.copyWith(height: '163 cm', weightKg: 155),
+    );
+    expect(saved, isTrue);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(theme: AppTheme.luxuryLightTheme, home: const OnboardingAboutScreen()),
+    ));
+    await tester.pumpAndSettle();
+    final values = tester.widgetList<Slider>(find.byType(Slider)).map((slider) => slider.value);
+    expect(values, containsAll([163.0, 140.0]));
+    expect(tester.takeException(), isNull);
   });
 
   group('1. Auth Validation Tests', () {
