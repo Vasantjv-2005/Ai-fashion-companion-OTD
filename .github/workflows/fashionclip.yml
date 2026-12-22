@@ -2,7 +2,7 @@ name: OTD recognition and account integration
 on:
   push:
     branches: [Balaji-phase1]
-    paths: ['AI-FASHION-OTD/src/**', 'app/test/connected_wardrobe_test.dart', 'AI-FASHION-OTD/ai-service/**', '.github/workflows/fashionclip.yml']
+    paths: ['web/wardrobe_browser_check.py', 'AI-FASHION-OTD/src/**', 'app/test/connected_wardrobe_test.dart', 'AI-FASHION-OTD/ai-service/**', '.github/workflows/fashionclip.yml']
 permissions:
   contents: read
 jobs:
@@ -41,6 +41,9 @@ jobs:
           flutter-version: '3.47.7'
       - run: npm ci
         working-directory: AI-FASHION-OTD
+      - run: npm ci
+        working-directory: web
+      - run: python -m pip install playwright
       - name: Test real APIs with a disposable database and a generated JPEG
         working-directory: .
         env:
@@ -60,5 +63,10 @@ jobs:
           for port in 5000 8000; do
             curl -fsS --retry 20 --retry-connrefused --retry-delay 2 "http://127.0.0.1:$port/health"
           done
-          cd app
-          flutter test --dart-define=OTD_INTEGRATION=true test/connected_wardrobe_test.dart
+          (cd app && flutter test --dart-define=OTD_INTEGRATION=true test/connected_wardrobe_test.dart)
+          cd web
+          NODE_ENV=development VITE_PROXY_TARGET=http://127.0.0.1:5000 ./node_modules/.bin/vite --host 127.0.0.1 --strictPort &
+          web=$!
+          trap 'kill "$api" "$ai" "$web" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:5173/
+          OTD_ISOLATED_TEST=1 python wardrobe_browser_check.py
