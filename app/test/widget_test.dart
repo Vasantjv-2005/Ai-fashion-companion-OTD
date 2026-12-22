@@ -94,6 +94,10 @@ void main() {
   testWidgets('Onboarding restores saved centimeters and bounds the weight slider', (tester) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final original = container.read(userProfileProvider);
     final saved = await container.read(userProfileProvider.notifier).saveProfile(
       original.copyWith(height: '163 cm', weightKg: 155),
@@ -241,9 +245,23 @@ void main() {
       final secondLook = container.read(curatedOutfitProvider).value;
       expect(secondLook, isNotNull);
 
-      // Verify AI match score is in realistic range (0.90 to 0.99)
-      expect(firstLook!.aiMatchScore, greaterThanOrEqualTo(0.90));
-      expect(firstLook.aiMatchScore, lessThanOrEqualTo(0.99));
+      final first = firstLook!;
+      expect(secondLook!.items.map((i) => i.id).toList(), isNot(equals(first.items.map((i) => i.id).toList())));
+      final totalDistance = first.items.fold<int>(0, (sum, i) => sum + (4 - i.formality).abs());
+      expect(first.aiMatchScore, closeTo(1 - totalDistance / (4 * first.items.length), 0.0001));
+    });
+
+    test('A one-piece works without assigning a shirt to missing shoe and trouser slots', () async {
+      final container = ProviderContainer(overrides: [
+        wardrobeRepositoryProvider.overrideWithValue(_ClosetFixture()),
+      ]);
+      addTearDown(container.dispose);
+      await container.read(curatedOutfitProvider.notifier).curateOutfit(
+        venue: 'Cafe', occasion: 'Casual', vibe: 'Relaxed', weather: '25°C',
+      );
+      final look = container.read(curatedOutfitProvider).requireValue!;
+      expect(look.items.map((item) => item.id), ['dress']);
+      expect(look.aiMatchScore, 0.75);
     });
   });
 
