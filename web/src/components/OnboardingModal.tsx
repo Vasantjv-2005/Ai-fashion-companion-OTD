@@ -96,6 +96,8 @@ const OnboardingModalDialog: React.FC<Omit<OnboardingModalProps, 'isOpen'>> = ({
   const { isAuthenticated, enterGuestMode } = useAuth();
   const { profile, updateProfile } = useCloset();
   const [guestPromptAction, setGuestPromptAction] = useState<GuestRestrictedAction | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const stepPanel = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
   const activeReaderRef = useRef<FileReader | null>(null);
@@ -103,6 +105,9 @@ const OnboardingModalDialog: React.FC<Omit<OnboardingModalProps, 'isOpen'>> = ({
 
   // Stepper state: 1 (Style Focus), 2 (Measurements - Optional), 3 (Avatar Setup - Optional)
   const [currentStep, setCurrentStep] = useState<number>(1);
+  useEffect(() => {
+    if (stepPanel.current) stepPanel.current.scrollTop = 0;
+  }, [currentStep]);
 
   // Step 1: Basic Style Profile
   const [fullName, setFullName] = useState<string>(
@@ -340,6 +345,7 @@ const OnboardingModalDialog: React.FC<Omit<OnboardingModalProps, 'isOpen'>> = ({
   // Navigation handlers
   const handleNextFromStep1 = () => {
     if (!fullName.trim()) {
+      nameInput.current?.focus();
       setNameError('Please enter your preferred name so OTD can personalize your looks.');
       return;
     }
@@ -529,7 +535,7 @@ const OnboardingModalDialog: React.FC<Omit<OnboardingModalProps, 'isOpen'>> = ({
         {/* ========================================================================= */}
         {/* RIGHT COLUMN: Interactive Multi-Step Journey Body */}
         {/* ========================================================================= */}
-        <div className="flex-1 flex flex-col justify-between overflow-y-auto p-5 sm:p-7 md:p-8 bg-[var(--bg-card)]">
+        <div ref={stepPanel} className="flex-1 min-w-0 flex flex-col justify-between overflow-y-auto p-5 sm:p-7 md:p-8 bg-[var(--bg-card)]">
           
           {/* Top Bar: Stepper Progress & Fast Skip Link */}
           <div className="pb-5 border-b border-[var(--border-card)]">
@@ -613,6 +619,10 @@ const OnboardingModalDialog: React.FC<Omit<OnboardingModalProps, 'isOpen'>> = ({
                   <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
                   <input
                     id="onboarding-name"
+                    ref={nameInput}
+                    aria-invalid={Boolean(nameError)}
+                    aria-describedby={nameError ? 'onboarding-name-error' : undefined}
+                    autoComplete="given-name"
                     type="text"
                     maxLength={100}
                     value={fullName}
@@ -629,7 +639,7 @@ const OnboardingModalDialog: React.FC<Omit<OnboardingModalProps, 'isOpen'>> = ({
                   />
                 </div>
                 {nameError && (
-                  <p className="text-[11px] text-rose-500 font-medium">{nameError}</p>
+                  <p id="onboarding-name-error" role="alert" className="text-[11px] text-rose-500 font-medium">{nameError}</p>
                 )}
               </div>
 
