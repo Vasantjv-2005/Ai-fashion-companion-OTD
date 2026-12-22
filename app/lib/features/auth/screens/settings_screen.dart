@@ -1,16 +1,16 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/theme/otd_tokens.dart';
 import '../../../core/theme/theme_provider.dart';
-import '../../../shared/models/fashion_models.dart';
 import '../../../shared/widgets/otd_button.dart';
 import '../../outfits/outfits_repository.dart';
 import '../../wardrobe/wardrobe_repository.dart';
+
+import '../auth_repository.dart';
+import '../auth_state_provider.dart';
+import '../../outfits/account_sync.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -20,10 +20,53 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  String _unit = 'metric';
-  bool _notifyWeather = true;
-  bool _notifyOccasions = true;
-  bool _notifySuggestions = true;
+  bool _busy = false;
+  String _message = '';
+
+  Future<void> _transfer(String action) async {
+    if (_busy) return;
+    final auth = ref.read(authRepositoryProvider);
+    final user = ref.read(authNotifierProvider).state.user;
+    if (auth is! AccountRepository || user == null) return;
+    final sync = AccountSync(auth, user.id);
+    setState(() { _busy = true; _message = 'Working…'; });
+    var result = 'Transfer failed. Please retry.';
+    try {
+      final profile = ref.read(userProfileProvider);
+      if (action == 'upload') {
+        await sync.upload(profile.name, profile.palettePreferences);
+        result = 'Account profile updated.';
+      } else if (action == 'load') {
+        final updated = await sync.download(profile);
+        if (!mounted || auth.epoch != sync.epoch) return;
+        if (!identical(profile, ref.read(userProfileProvider))) {
+          throw const AccountError('Profile changed. Please retry.');
+        }
+        final saved = await ref.read(userProfileProvider.notifier).saveProfile(updated);
+        result = saved ? 'Profile loaded.' : 'Loaded for this session only.';
+      } else {
+        final wardrobe = ref.read(wardrobeProvider).asData?.value;
+        if (wardrobe == null) throw const AccountError('Open your wardrobe and retry.');
+        final local = ref.read(savedLooksProvider);
+        final batch = await sync.merge(wardrobe, local);
+        if (!mounted || auth.epoch != sync.epoch) return;
+        if (!identical(local, ref.read(savedLooksProvider))) {
+          throw const AccountError('Looks changed. Please retry.');
+        }
+        final saved = ref.read(savedLooksProvider.notifier);
+        for (final look in batch.incoming) {
+          if (!saved.isSaved(look.id)) saved.toggleSave(look);
+        }
+        result = '${batch.sent} uploaded · ${batch.incoming.length} loaded · ${batch.skipped} skipped';
+      }
+    } on AccountError catch (e) {
+      result = e.statusCode == 404 && action == 'load' ? 'Upload a profile first.' : e.message;
+    } catch (_) {
+      result = 'Transfer incomplete. Refresh your wardrobe and retry.';
+    } finally {
+      if (mounted) setState(() { _busy = false; _message = auth.epoch == sync.epoch ? result : ''; });
+    }
+  }
 
   Future<void> _confirmClearData(OtdColors colors) async {
     final confirmed = await showDialog<bool>(
@@ -32,11 +75,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         backgroundColor: colors.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          'Clear All App Data?',
+          'Reset demo wardrobe and looks?',
           style: OtdTokens.headingSmall(color: colors.textPrimary),
         ),
         content: Text(
-          'This will permanently reset your digital closet, custom avatars, saved looks, and profile preferences to factory defaults. Stored photos will be erased.',
+          'Restore sample garments and clear saved and recent demo looks. Photos, profiles and account data are kept.',
           style: OtdTokens.bodyMedium(color: colors.textSecondary),
         ),
         actions: [
@@ -46,54 +89,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Reset Everything', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+            child: const Text('Reset demo', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
     );
 
-    if (confirmed == true) {
-      // 1. Delete all saved garment images in app documents directory
-      try {
-        final docDir = await getApplicationDocumentsDirectory();
-        final entities = docDir.listSync();
-        for (final entity in entities) {
-          if (entity is File && (entity.path.endsWith('.jpg') || entity.path.endsWith('.png') || entity.path.endsWith('.jpeg'))) {
-            try {
-              entity.deleteSync();
-            } catch (_) {}
-          }
-        }
-      } catch (_) {}
-
-      // 2. Wipe SharedPreferences
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.clear();
-
-      // 3. Reset all providers in memory
-      ref.read(wardrobeProvider.notifier).resetToDefaults();
+    if (confirmed == true && mounted && ref.read(authRepositoryProvider) is! AccountRepository) {
+      await ref.read(wardrobeProvider.notifier).resetToDefaults();
+      if (!mounted) return;
       ref.read(savedLooksProvider.notifier).clearAll();
       ref.read(recentLooksProvider.notifier).clearAll();
-      ref.read(userProfileProvider.notifier).updateProfile(
-            const UserProfile(
-              name: 'Guest Client',
-              city: 'Milan',
-              height: "5'10\" (178 cm)",
-              bodyShape: 'Rectangle',
-              stylePersonas: ['Minimal', 'Smart Casual'],
-              preferredFit: 'Tailored',
-              palettePreferences: ['Black & White', 'Beige & Earth'],
-              gender: 'Female',
-              weightKg: 62.0,
-              goals: ['Everyday Looks', 'Work/Office'],
-            ),
-          );
-
-      if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('All local data cleared and reset to factory defaults.'),
+          content: Text('Demo wardrobe and looks reset.'),
           backgroundColor: Color(0xFF1C1612),
         ),
       );
@@ -103,6 +113,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = OtdColors.of(context);
+    final connected = ref.watch(authRepositoryProvider) is AccountRepository;
+    if (connected) {
+      ref.watch(wardrobeProvider);
+      ref.watch(savedLooksProvider);
+      ref.watch(userProfileProvider);
+    }
     final themeMode = ref.watch(themeModeProvider);
     final isDark = themeMode == ThemeMode.dark;
 
@@ -174,114 +190,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
             const SizedBox(height: 24),
 
-            // Units Section
-            _buildSectionHeader('Measurement Units', colors),
-            Container(
-              decoration: BoxDecoration(
-                color: colors.card,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: colors.border),
-              ),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Preferred Temperature & Fit Units',
-                    style: OtdTokens.caption(color: colors.textSecondary),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => setState(() => _unit = 'metric'),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: _unit == 'metric' ? colors.accent.withValues(alpha: 0.15) : Colors.transparent,
-                            side: BorderSide(
-                              color: _unit == 'metric' ? colors.accent : colors.border,
-                              width: 1.5,
-                            ),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                          child: Text(
-                            'Metric (°C / cm)',
-                            style: OtdTokens.label(
-                              color: _unit == 'metric' ? colors.accent : colors.textSecondary,
-                              weight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => setState(() => _unit = 'imperial'),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: _unit == 'imperial' ? colors.accent.withValues(alpha: 0.15) : Colors.transparent,
-                            side: BorderSide(
-                              color: _unit == 'imperial' ? colors.accent : colors.border,
-                              width: 1.5,
-                            ),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                          child: Text(
-                            'Imperial (°F / in)',
-                            style: OtdTokens.label(
-                              color: _unit == 'imperial' ? colors.accent : colors.textSecondary,
-                              weight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Notifications
-            _buildSectionHeader('Editorial Notifications', colors),
-            Material(
-              color: colors.card,
-              borderRadius: BorderRadius.circular(18),
-              clipBehavior: Clip.antiAlias,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: colors.border),
-                ),
-                child: Column(
-                  children: [
-                    SwitchListTile(
-                    title: Text('Morning Weather & Vibe Dispatch', style: OtdTokens.bodyMedium(color: colors.textPrimary)),
-                    subtitle: Text('Receive daily look readiness based on local climate', style: OtdTokens.caption(color: colors.textSecondary)),
-                    value: _notifyWeather,
-                        onChanged: (v) => setState(() => _notifyWeather = v),
-                  ),
-                  Divider(height: 1, color: colors.border),
-                  SwitchListTile(
-                    title: Text('Upcoming Calendar Occasions', style: OtdTokens.bodyMedium(color: colors.textPrimary)),
-                    subtitle: Text('Reminders to curate high-stakes attire in advance', style: OtdTokens.caption(color: colors.textSecondary)),
-                    value: _notifyOccasions,
-                        onChanged: (v) => setState(() => _notifyOccasions = v),
-                  ),
-                  Divider(height: 1, color: colors.border),
-                  SwitchListTile(
-                    title: Text('Closet Intelligence Insights', style: OtdTokens.bodyMedium(color: colors.textPrimary)),
-                    subtitle: Text('Cost-per-wear and wardrobe gap updates', style: OtdTokens.caption(color: colors.textSecondary)),
-                    value: _notifySuggestions,
-                        onChanged: (v) => setState(() => _notifySuggestions = v),
-                  ),
-                ],
-              ),
-            ),
-          ),
-            const SizedBox(height: 24),
-
+            if (connected) ...[
+              _buildSectionHeader('Account transfers', colors),
+              const Text('Upload replaces the account name and palette. Load replaces those fields here. Photos and measurements stay out of this transfer.'),
+              Wrap(spacing: 8, children: [
+                OutlinedButton(onPressed: _busy ? null : () => _transfer('upload'), child: const Text('Upload profile')),
+                OutlinedButton(onPressed: _busy ? null : () => _transfer('load'), child: const Text('Load profile')),
+              ]),
+              const Text('Merge adds saved looks both ways. Only looks with available account pieces and valid titles transfer. Local removals can return.'),
+              OutlinedButton(onPressed: _busy ? null : () => _transfer('merge'), child: const Text('Merge saved looks')),
+              Semantics(liveRegion: true, child: Text(_message)),
+              const SizedBox(height: 24),
+            ],
             // Links to Legal & Privacy
             _buildSectionHeader('Data & Governance', colors),
             Material(
@@ -298,7 +218,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ListTile(
                     leading: Icon(Iconsax.shield_tick, color: colors.accent),
                     title: Text('Privacy Policy & Storage Architecture', style: OtdTokens.bodyMedium(color: colors.textPrimary, weight: FontWeight.w600)),
-                    subtitle: Text('Learn how your wardrobe data remains strictly on-device', style: OtdTokens.caption(color: colors.textSecondary)),
+                    subtitle: Text('Review storage, photos and account transfers', style: OtdTokens.caption(color: colors.textSecondary)),
                     trailing: Icon(Icons.arrow_forward_ios, size: 14, color: colors.textMuted),
                     onTap: () => context.push('/privacy'),
                   ),
@@ -316,9 +236,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
             const SizedBox(height: 28),
 
-            // Reset Data Button
+            if (!connected)
             OtdButton(
-              text: 'CLEAR ALL DATA & RESET',
+              text: 'RESET DEMO WARDROBE & LOOKS',
               variant: OtdButtonVariant.outline,
               icon: const Icon(Iconsax.trash, size: 18, color: Colors.redAccent),
               onPressed: () => _confirmClearData(colors),
