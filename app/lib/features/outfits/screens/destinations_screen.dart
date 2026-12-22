@@ -23,25 +23,11 @@ class DestinationsScreen extends ConsumerWidget {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'VENUE & LOCATION MATRIX',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Curated Destinations',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Places', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: FutureBuilder<List<VenueItem>>(
@@ -66,7 +52,7 @@ class DestinationsScreen extends ConsumerWidget {
                 return Container(
                   decoration: BoxDecoration(
                     color: colors.card,
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: colors.border),
                     boxShadow: OtdTokens.softShadow(isDark: colors.isDark, blur: 14, offsetY: 4),
                   ),
@@ -77,10 +63,9 @@ class DestinationsScreen extends ConsumerWidget {
                   // Venue Image with Category & Dress Code Pills
                   Stack(
                     children: [
-                      SizedBox(
-                        height: 190,
-                        width: double.infinity,
-                        child: LuxuryImage(
+                      AspectRatio(
+                      aspectRatio: 1.24,
+                      child: LuxuryImage(
                           imageUrl: venue.imageUrl,
                           fit: BoxFit.cover,
                         ),
@@ -158,8 +143,7 @@ class DestinationsScreen extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Row(
-                          children: [
+                        Wrap(runSpacing: 5, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             Icon(Iconsax.location, size: 13, color: colors.accent),
                             const SizedBox(width: 4),
                             Text(
@@ -177,18 +161,17 @@ class DestinationsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '${venue.ambience} setting in ${venue.location}. Recommended aesthetic: ${venue.vibe}.',
+                          '${venue.ambience} setting in ${venue.location}. Style suggestion — ${venue.vibe}.',
                           style: OtdTokens.bodySmall(color: colors.textSecondary),
                         ),
                         const SizedBox(height: 16),
 
                         OtdButton(
-                          text: 'DRESS FOR THIS VENUE',
-                          icon: const Icon(Iconsax.magic_star, size: 18, color: Colors.white),
+                          text: 'Plan for this place',
+                          icon: Icon(Iconsax.magic_star, size: 18, color: colors.primaryButtonText),
                           isFullWidth: true,
                           onPressed: () {
                             ref.read(planLookProvider.notifier).setVenue(venue);
-                            Navigator.pop(context);
                             context.push('/plan');
                           },
                         ),
