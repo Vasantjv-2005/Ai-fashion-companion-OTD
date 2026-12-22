@@ -35,26 +35,18 @@ class OtdChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(OtdTokens.radiusChip),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 140),
           curve: Curves.easeInOut,
-          height: height,
+          constraints: BoxConstraints(minHeight: height ?? 36),
           padding: padding,
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(OtdTokens.radiusChip),
             border: Border.all(
               color: borderColor,
-              width: isSelected ? 1.5 : 1.0,
+              width: 1,
             ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: colors.accent.withValues(alpha: 0.12),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
+            boxShadow: const [],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -64,13 +56,13 @@ class OtdChip extends StatelessWidget {
                 icon!,
                 const SizedBox(width: 6),
               ],
-              Text(
+              Flexible(child: Text(
                 label,
                 style: OtdTokens.label(
                   color: textColor,
                   weight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 ),
-              ),
+              )),
               if (badge != null) ...[
                 const SizedBox(width: 6),
                 badge!,
