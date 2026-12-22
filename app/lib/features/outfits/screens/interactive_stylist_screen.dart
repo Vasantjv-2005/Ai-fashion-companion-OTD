@@ -20,7 +20,7 @@ class InteractiveStylistStudioScreen extends ConsumerStatefulWidget {
 
 class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStylistStudioScreen> {
   final TextEditingController _inputController = TextEditingController();
-  final ScrollController _scrollController = TextEditingController() as ScrollController? ?? ScrollController();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void dispose() {
@@ -31,7 +31,7 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
+      if (mounted && _scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
           duration: const Duration(milliseconds: 300),
@@ -41,12 +41,20 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
     });
   }
 
-  void _sendMessage([String? presetText]) {
+  Future<void> _sendMessage([String? presetText]) async {
+    if (ref.read(stylistChatProvider).isThinking) return;
+    if (presetText == 'Add a piece to closet') {
+      context.push('/closet/add');
+      return;
+    }
     final text = presetText ?? _inputController.text.trim();
     if (text.isEmpty) return;
 
     _inputController.clear();
-    ref.read(stylistChatProvider.notifier).sendMessage(text);
+    final reply = ref.read(stylistChatProvider.notifier).sendMessage(text);
+    _scrollToBottom();
+    await reply;
+    if (!mounted) return;
     _scrollToBottom();
   }
 
@@ -71,35 +79,20 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
             }
           },
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'EDITORIAL ENGINE',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Interactive Stylist',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Stylist', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
         actions: [
-          TextButton.icon(
+          IconButton(
+            tooltip: 'New chat',
             onPressed: () {
+              _inputController.clear();
               ref.read(stylistChatProvider.notifier).clearChat();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Started a fresh styling session.')),
               );
             },
             icon: Icon(Icons.refresh, size: 16, color: colors.accent),
-            label: Text(
-              'New Chat',
-              style: OtdTokens.label(color: colors.accent, weight: FontWeight.w600),
-            ),
+            
           ),
           const SizedBox(width: 8),
         ],
@@ -164,7 +157,7 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
             ),
 
             // Suggestion Quick Chips
-            if (chatState.messages.isNotEmpty && chatState.messages.last.suggestions.isNotEmpty)
+            if (!chatState.isThinking && chatState.messages.isNotEmpty && chatState.messages.last.suggestions.isNotEmpty)
               Container(
                 height: 40,
                 margin: const EdgeInsets.only(bottom: 8),
@@ -197,9 +190,10 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
                   Expanded(
                     child: TextField(
                       controller: _inputController,
+                    textInputAction: TextInputAction.send,
                       style: OtdTokens.bodyMedium(color: colors.textPrimary),
                       decoration: InputDecoration(
-                        hintText: 'Ask stylist: "Make it more formal", "Swap shoes"...',
+                        hintText: 'Refine this look',
                         hintStyle: OtdTokens.bodySmall(color: colors.textMuted),
                         filled: true,
                         fillColor: colors.canvas,
@@ -230,7 +224,8 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
                     ),
                     child: IconButton(
                       icon: const Icon(Icons.arrow_upward, size: 22, color: AppTheme.noir),
-                      onPressed: () => _sendMessage(),
+                      tooltip: 'Send message',
+                    onPressed: chatState.isThinking ? null : () => _sendMessage(),
                     ),
                   ),
                 ],
