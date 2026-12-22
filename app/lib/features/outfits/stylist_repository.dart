@@ -62,85 +62,74 @@ class MockStylistRepository implements StylistRepository {
 
     final lower = userMessage.toLowerCase();
 
-    // If there is no active outfit, curate a new starting look
-    OutfitRecommendation active = currentOutfit ??
-        OutfitRecommendation(
-          id: 'stylist_look_${DateTime.now().millisecondsSinceEpoch}',
-          title: 'The Contemporary Essential',
-          description: 'A balanced signature look curated for your style archetype.',
-          venue: 'Studio Styling',
-          items: [
-            wardrobe.firstWhere((i) => i.category == GarmentCategory.tops, orElse: () => wardrobe.first),
-            wardrobe.firstWhere((i) => i.category == GarmentCategory.bottoms, orElse: () => wardrobe.last),
-            wardrobe.firstWhere((i) => i.category == GarmentCategory.footwear, orElse: () => wardrobe.first),
-          ],
-          occasion: FashionOccasion.casual,
-          vibe: FashionVibe.minimalist,
-          aiMatchScore: 0.94,
-          weatherFitReason: 'Tailored for versatile indoor and outdoor comfort.',
-        );
-
-    List<WardrobeItem> updatedItems = List.from(active.items);
-    String responseText = '';
-    final defaultSuggestions = <String>[
-      'Make it more formal',
-      'Show with sneakers',
-      'Swap the shoes',
-      'No jeans',
+    const add = ['Add a piece to closet'];
+    final owned = {for (final piece in wardrobe) piece.id: piece};
+    WardrobeItem? pick(GarmentCategory category) =>
+        wardrobe.where((item) => item.category == category).firstOrNull;
+    final top = pick(GarmentCategory.tops);
+    final bottom = pick(GarmentCategory.bottoms);
+    final dress = pick(GarmentCategory.onePiece);
+    final shoes = pick(GarmentCategory.footwear);
+    final base = <WardrobeItem>[
+      if (top != null && bottom != null) ...[top, bottom] else if (dress != null) dress,
+      if (shoes != null) shoes,
     ];
-
+    final List<WardrobeItem> previous = currentOutfit?.items.map((item) => owned[item.id]).whereType<WardrobeItem>().toList() ?? [];
+    final hasBase = previous.any((item) => item.category == GarmentCategory.onePiece) ||
+        (previous.any((item) => item.category == GarmentCategory.tops) &&
+         previous.any((item) => item.category == GarmentCategory.bottoms));
+    if (!hasBase && dress == null && (top == null || bottom == null)) {
+      return const StylistResponse(text: 'Add a top and bottom or a one-piece to start a look.', suggestions: add);
+    }
+    final active = currentOutfit ?? OutfitRecommendation(
+      id: 'stylist_look_${DateTime.now().millisecondsSinceEpoch}',
+      title: 'Your closet edit', description: 'A starting look from your wardrobe.',
+      venue: 'Studio Styling', items: base, occasion: FashionOccasion.casual,
+      vibe: FashionVibe.minimalist, aiMatchScore: 0.94,
+      weatherFitReason: 'Check the weather before heading out.',
+    );
+    final updatedItems = {for (final item in (hasBase ? previous : base)) item.id: item}.values.toList();
+    final defaultSuggestions = ['Make it more formal', 'Show with sneakers', 'Swap the shoes', 'No jeans'];
+    String responseText;
     if (lower.contains('formal') || lower.contains('sharp') || lower.contains('blazer')) {
-      // Find outerwear or sartorial blazer
-      final blazer = wardrobe.where((i) => i.category == GarmentCategory.outerwear).firstOrNull ??
-          wardrobe.firstWhere((i) => i.formality >= 4, orElse: () => wardrobe.first);
-
-      if (!updatedItems.any((i) => i.id == blazer.id)) {
-        updatedItems.insert(1, blazer);
+      final layer = wardrobe.where((i) => i.category == GarmentCategory.outerwear && i.formality >= 3).firstOrNull;
+      final smartShoes = wardrobe.where((i) => i.category == GarmentCategory.footwear && i.formality >= 3).firstOrNull;
+      final changes = [if (layer != null) layer, if (smartShoes != null) smartShoes]
+          .where((i) => !updatedItems.any((old) => old.id == i.id)).toList();
+      if (changes.isEmpty) {
+        return const StylistResponse(text: 'I could not find a different smart jacket or dress shoe. Try adding one.', suggestions: add);
       }
-
-      // If shoes are casual, upgrade to formal shoes
-      final formalShoes = wardrobe.firstWhere(
-        (i) => i.category == GarmentCategory.footwear && i.formality >= 3,
-        orElse: () => updatedItems.firstWhere((i) => i.category == GarmentCategory.footwear, orElse: () => wardrobe.first),
-      );
-      updatedItems = updatedItems.map((p) => p.category == GarmentCategory.footwear ? formalShoes : p).toList();
-
-      responseText = "I've structured this ensemble with a tailored silhouette, layering the ${blazer.name} and elevated footwear for a sharper sartorial presence.";
-    } else if (lower.contains('sneaker') || lower.contains('casual') || lower.contains('relax')) {
-      // Find sneakers / casual footwear
-      final sneakers = wardrobe.firstWhere(
-        (i) => i.category == GarmentCategory.footwear && (i.subType.toLowerCase().contains('sneaker') || i.formality <= 2),
-        orElse: () => updatedItems.firstWhere((i) => i.category == GarmentCategory.footwear, orElse: () => wardrobe.first),
-      );
-      updatedItems = updatedItems.map((p) => p.category == GarmentCategory.footwear ? sneakers : p).toList();
-
-      // Remove heavy outerwear if present
-      updatedItems.removeWhere((i) => i.category == GarmentCategory.outerwear && i.formality >= 4);
-
-      responseText = "Swapped in the ${sneakers.name} for an effortless, relaxed weekend silhouette that still honors your minimal aesthetic.";
-    } else if (lower.contains('shoes') || lower.contains('footwear')) {
-      // Swap to alternative shoes in wardrobe
-      final currentShoe = updatedItems.where((i) => i.category == GarmentCategory.footwear).firstOrNull;
-      final altShoes = wardrobe.firstWhere(
-        (i) => i.category == GarmentCategory.footwear && (currentShoe == null || i.id != currentShoe.id),
-        orElse: () => currentShoe ?? wardrobe.first,
-      );
-      updatedItems = updatedItems.map((p) => p.category == GarmentCategory.footwear ? altShoes : p).toList();
-
-      responseText = "Refreshed the look with ${altShoes.name} to alter the formality balance and stance.";
+      for (final piece in changes) {
+        updatedItems.removeWhere((i) => i.category == piece.category);
+        updatedItems.add(piece);
+      }
+      responseText = 'For a sharper look, try ${changes.map((i) => i.name).join(' and ')}.';
     } else if (lower.contains('no jeans') || lower.contains('trousers') || lower.contains('chinos')) {
-      // Replace bottom with non-denim trousers
-      final trousers = wardrobe.firstWhere(
-        (i) => i.category == GarmentCategory.bottoms && !i.subType.toLowerCase().contains('jean') && !i.fabric.toLowerCase().contains('denim'),
-        orElse: () => updatedItems.firstWhere((i) => i.category == GarmentCategory.bottoms, orElse: () => wardrobe.first),
-      );
-      updatedItems = updatedItems.map((p) => p.category == GarmentCategory.bottoms ? trousers : p).toList();
-
-      responseText = "Replaced denim with the ${trousers.name} for a cleaner drape and elevated finish.";
+      bool denim(WardrobeItem i) => RegExp('jean|denim', caseSensitive: false).hasMatch([i.name, i.fabric, i.subType].join(' '));
+      final index = updatedItems.indexWhere((i) => i.category == GarmentCategory.bottoms);
+      if (index < 0 || !denim(updatedItems[index])) {
+        responseText = 'This look already works without jeans.';
+      } else {
+        final trousers = wardrobe.where((i) => i.category == GarmentCategory.bottoms && !denim(i)).firstOrNull;
+        if (trousers == null) {
+          return const StylistResponse(text: 'Add a pair of non-denim bottoms to replace the jeans.', suggestions: add);
+        }
+        updatedItems[index] = trousers;
+        responseText = 'Try ${trousers.name} instead of jeans.';
+      }
+    } else if (RegExp('shoe|footwear|sneaker|casual|relax').hasMatch(lower)) {
+      final casual = RegExp('sneaker|casual|relax').hasMatch(lower);
+      final alternative = wardrobe.where((i) => i.category == GarmentCategory.footwear &&
+          !updatedItems.any((old) => old.id == i.id) &&
+          (!casual || i.formality <= 2 || '${i.name} ${i.subType}'.toLowerCase().contains('sneaker'))).firstOrNull;
+      if (alternative == null) {
+        return const StylistResponse(text: 'I could not find another matching pair of shoes in your closet.', suggestions: add);
+      }
+      updatedItems.removeWhere((i) => i.category == GarmentCategory.footwear);
+      updatedItems.add(alternative);
+      responseText = 'Try ${alternative.name} with this look.';
     } else {
-      // General styling advice or fine-tune
-      final top = wardrobe.firstWhere((i) => i.category == GarmentCategory.tops, orElse: () => wardrobe.first);
-      responseText = "Here is a refined configuration incorporating ${top.name} with harmonic neutral tones tailored to your ${profile.preferredFit} preference.";
+      responseText = 'Start with ${updatedItems.map((item) => item.name).join(', ')}. Choose a suggestion to refine the look.';
     }
 
     final newOutfit = active.copyWith(
@@ -205,7 +194,11 @@ class StylistChatNotifier extends StateNotifier<StylistChatState> {
           ),
         );
 
+  int _generation = 0;
+
   Future<void> sendMessage(String text) async {
+    if (!mounted || state.isThinking || text.trim().isEmpty) return;
+    final generation = ++_generation;
     final userMsg = StylistMessage(
       id: 'user_${DateTime.now().millisecondsSinceEpoch}',
       isUser: true,
@@ -218,37 +211,49 @@ class StylistChatNotifier extends StateNotifier<StylistChatState> {
       isThinking: true,
     );
 
-    final currentOutfit = _ref.read(curatedOutfitProvider).value;
-    final wardrobe = await _ref.read(wardrobeRepositoryProvider).getWardrobeItems();
-    final profile = _ref.read(userProfileProvider);
+    try {
+      final currentOutfit = _ref.read(curatedOutfitProvider).value;
+      final wardrobe = await _ref.read(wardrobeRepositoryProvider).getWardrobeItems();
+      if (!mounted || generation != _generation) return;
+      final profile = _ref.read(userProfileProvider);
 
-    final response = await _repository.processInstruction(
-      userMessage: text,
-      currentOutfit: currentOutfit,
-      wardrobe: wardrobe,
-      profile: profile,
-    );
+      final response = await _repository.processInstruction(
+        userMessage: text,
+        currentOutfit: currentOutfit,
+        wardrobe: wardrobe,
+        profile: profile,
+      );
 
-    if (response.updatedOutfit != null) {
-      _ref.read(curatedOutfitProvider.notifier).setOutfit(response.updatedOutfit!);
+      if (!mounted || generation != _generation) return;
+      if (response.updatedOutfit != null) {
+        _ref.read(curatedOutfitProvider.notifier).setOutfit(response.updatedOutfit!);
+      }
+
+      final assistantMsg = StylistMessage(
+        id: 'assistant_${DateTime.now().millisecondsSinceEpoch}',
+        isUser: false,
+        text: response.text,
+        outfit: response.updatedOutfit,
+        timestamp: DateTime.now(),
+        suggestions: response.suggestions,
+      );
+
+      state = state.copyWith(
+        messages: [...state.messages, assistantMsg],
+        isThinking: false,
+      );
+    } catch (_) {
+      if (!mounted || generation != _generation) return;
+      state = state.copyWith(isThinking: false, messages: [...state.messages,
+        StylistMessage(id: 'retry_$generation', isUser: false, timestamp: DateTime.now(),
+          text: 'I could not load your look. Check your connection and try again.',
+          suggestions: [text]),
+      ]);
     }
-
-    final assistantMsg = StylistMessage(
-      id: 'assistant_${DateTime.now().millisecondsSinceEpoch}',
-      isUser: false,
-      text: response.text,
-      outfit: response.updatedOutfit,
-      timestamp: DateTime.now(),
-      suggestions: response.suggestions,
-    );
-
-    state = state.copyWith(
-      messages: [...state.messages, assistantMsg],
-      isThinking: false,
-    );
   }
 
   void clearChat() {
+    _generation++;
     state = StylistChatState(
       messages: [
         StylistMessage(
@@ -271,6 +276,7 @@ class StylistChatNotifier extends StateNotifier<StylistChatState> {
 
 final stylistChatProvider =
     StateNotifierProvider<StylistChatNotifier, StylistChatState>((ref) {
+  ref.watch(wardrobeRepositoryProvider);
   final repo = ref.watch(stylistRepositoryProvider);
   return StylistChatNotifier(repo, ref);
 });
