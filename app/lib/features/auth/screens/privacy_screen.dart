@@ -70,11 +70,11 @@ class PrivacyScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'On-Device Architecture',
+                              'Demo and connected modes',
                               style: OtdTokens.headingSmall(color: colors.textPrimary),
                             ),
                             Text(
-                              'Zero server tracking by default',
+                              'Where your information goes',
                               style: OtdTokens.caption(color: colors.textSecondary),
                             ),
                           ],
@@ -96,7 +96,7 @@ class PrivacyScreen extends StatelessWidget {
               icon: Iconsax.document_upload,
               title: 'Wardrobe Photos & Garment Media',
               content:
-                  'Every photo taken with your camera or uploaded from your photo gallery is copied into your application\'s local documents directory. They are never transmitted to external cloud servers, training corpora, or third-party analytical vendors. When you delete a piece from your digital closet, the file on your device storage is purged immediately.',
+                  'Demo wardrobe entries stay on this device. Connected wardrobe changes go to the account service. Using online recognition or photo upload sends the selected image to the service.',
               colors: colors,
             ),
             const SizedBox(height: 14),
@@ -105,25 +105,25 @@ class PrivacyScreen extends StatelessWidget {
               icon: Iconsax.profile_circle,
               title: 'Biometric & Style Preferences',
               content:
-                  'Your style personas, body shape selections, color palettes, and calibration metrics are serialized into local device preferences (SharedPreferences). They remain strictly on your phone to curate personalized recommendations offline.',
+                  'Profile preferences are stored locally. Upload profile shares your display name and color palette. This action excludes measurements and photos.',
               colors: colors,
             ),
             const SizedBox(height: 14),
 
             _buildCard(
               icon: Iconsax.cloud_cross,
-              title: 'No Network Analytics or Ad SDKs',
+              title: 'Network access',
               content:
-                  'There are zero third-party advertising SDKs, behavioral fingerprinting scripts, or cross-app tracking beacons bundled within the OTD binary. Network requests occur solely for weather data lookups and font assets.',
+                  'Connected mode uses the account service for sign-in, wardrobe and selected transfers. Merging looks sends titles, occasions and account garment references. Fonts and external images can also use the network.',
               colors: colors,
             ),
             const SizedBox(height: 14),
 
             _buildCard(
               icon: Iconsax.trash,
-              title: 'Complete Data Erasure',
+              title: 'Resetting the demo',
               content:
-                  'You retain total sovereignty over your digital closet. At any moment, you can visit Settings > Clear All Data & Reset to instantly erase all local databases, cached images, and user preferences with a single tap.',
+                  'Reset demo restores sample wardrobe entries and clears demo saved and recent looks. It leaves local photos, profile settings and account data in place. Removing a saved look locally does not delete the account copy.',
               colors: colors,
             ),
             const SizedBox(height: 24),
