@@ -126,13 +126,11 @@ class HelpSupportScreen extends StatelessWidget {
     required String answer,
     required OtdColors colors,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
-      child: ExpansionTile(
+    return Material(
+                    color: colors.card, clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: colors.border)),
+                    child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         childrenPadding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
         title: Text(
