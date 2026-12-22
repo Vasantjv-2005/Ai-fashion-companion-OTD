@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/models/fashion_models.dart';
 import '../../wardrobe/wardrobe_repository.dart';
@@ -22,9 +21,10 @@ class DailyOtdScreen extends ConsumerStatefulWidget {
 class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
   String _getTimeGreeting() {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good Morning';
-    if (hour < 17) return 'Good Afternoon';
-    return 'Good Evening';
+    if (hour < 5) return 'Hello';
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
   }
   String _selectedVenue = 'Rooftop Lounge';
   String _selectedOccasion = 'Date Night';
@@ -109,9 +109,9 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
     final wardrobe = ref.watch(wardrobeProvider).asData?.value;
     final dark = colors.isDark;
     final name = profile.name.trim().split(' ').first;
-    final title = GoogleFonts.cormorantGaramond(fontSize: 26, height: 1.12,
+    final title = TextStyle(fontFamily: 'Cormorant Garamond', fontSize: 26, height: 1.12,
         fontWeight: FontWeight.w700, color: ink);
-    final body = GoogleFonts.outfit(fontSize: 14, height: 1.4, color: muted);
+    final body = TextStyle(fontFamily: 'Inter', fontSize: 14, height: 1.4, color: muted);
     final strong = body.copyWith(color: ink, fontWeight: FontWeight.w600);
     final button = FilledButton.styleFrom(backgroundColor: ink, foregroundColor: colors.canvas,
         minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13));
@@ -146,7 +146,7 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
                 },
                 child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
                   child: Row(children: [
-                    Icon(icon, size: 20, color: dark ? AppTheme.gold : const Color(0xFF81572B)),
+                    Icon(icon, size: 20, color: dark ? AppTheme.gold : const Color(0xFF784635)),
                     const SizedBox(width: 9), Expanded(child: Text(label, style: strong)),
                   ]),
                 ),
@@ -176,7 +176,7 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
               ]),
               const SizedBox(height: 12),
               Text(name.isEmpty ? _getTimeGreeting() : '${_getTimeGreeting()}, $name', style: title),
-              if (weather != null) Text('${weather.city}  ·  ${weather.temperature}°C', style: body),
+              if (weather != null) Text('${weather.city}  ·  ${weather.temperature}°C  ·  Sample', style: body),
               const SizedBox(height: 18),
               current.when(
                 loading: () => const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
@@ -241,7 +241,7 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
     return ClipRRect(borderRadius: BorderRadius.circular(22), child: Stack(children: [
       const Positioned.fill(child: ColoredBox(color: Color(0xFF382F28))),
       Positioned.fill(child: Image.network('https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?auto=format&fit=crop&w=900&q=80',
-        fit: BoxFit.cover, alignment: const Alignment(0, -.35), excludeFromSemantics: true,
+        cacheWidth: 900, fit: BoxFit.cover, alignment: const Alignment(0, -.35), excludeFromSemantics: true,
         errorBuilder: (_, error, stack) => const Align(alignment: Alignment.topRight,
           child: Icon(Icons.checkroom, size: 132, color: Color(0x33FFFFFF))))),
       const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
@@ -249,7 +249,7 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
           colors: [Color(0x12000000), Color(0xED140F0C)])))),
       Padding(padding: const EdgeInsets.fromLTRB(20, 96, 20, 20), child: Column(
         crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('What’s the plan?', style: GoogleFonts.cormorantGaramond(fontSize: 32,
+          Text('What’s the plan?', style: TextStyle(fontFamily: 'Cormorant Garamond', fontSize: 32,
             fontWeight: FontWeight.bold, color: Colors.white, height: 1.1)),
           const SizedBox(height: 8),
           const Text('Build an outfit from your closet.', style: TextStyle(color: Colors.white, fontSize: 15)),
@@ -264,8 +264,8 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
   Widget _result(OutfitRecommendation look, bool saved) {
     final colors = OtdColors.of(context);
     final ink = colors.textPrimary;
-    final label = GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: ink);
-    final small = GoogleFonts.outfit(fontSize: 14, height: 1.4, color: colors.textSecondary);
+    final label = TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600, color: ink);
+    final small = TextStyle(fontFamily: 'Inter', fontSize: 14, height: 1.4, color: colors.textSecondary);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Divider(color: colors.border),
       const SizedBox(height: 12),
@@ -277,7 +277,7 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
         ]),
       const SizedBox(height: 8),
       Semantics(header: true, liveRegion: true, child: Text(look.title,
-        style: GoogleFonts.cormorantGaramond(fontSize: 30, height: 1.12, color: ink, fontWeight: FontWeight.bold))),
+        style: TextStyle(fontFamily: 'Cormorant Garamond', fontSize: 30, height: 1.12, color: ink, fontWeight: FontWeight.bold))),
       const SizedBox(height: 6),
       Text(look.description, style: small),
       const SizedBox(height: 12),
@@ -353,13 +353,13 @@ class _Inspiration extends StatelessWidget {
     return Semantics(button: true, child: Material(color: colors.card,
       clipBehavior: Clip.antiAlias, borderRadius: BorderRadius.circular(16),
       child: InkWell(onTap: onTap, child: Column(children: [
-        AspectRatio(aspectRatio: 1.12, child: Image.network(photo, fit: BoxFit.cover,
+        AspectRatio(aspectRatio: 1.12, child: Image.network(photo, cacheWidth: 520, fit: BoxFit.cover,
           alignment: const Alignment(0, -.3), excludeFromSemantics: true,
           errorBuilder: (_, error, stack) => ColoredBox(color: colors.cardElevated,
             child: Icon(Icons.checkroom, color: colors.textSecondary, size: 36)))),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           child: Row(children: [
-            Expanded(child: Text(label, style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600,
+            Expanded(child: Text(label, style: TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600,
               color: colors.textPrimary))),
             const SizedBox(width: 4), Icon(Icons.north_east, size: 17, color: colors.textPrimary),
           ])),
@@ -395,7 +395,7 @@ class _SelectorField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w700, color: mutedColor),
+          style: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w700, color: mutedColor),
         ),
         const SizedBox(height: 4),
         Container(
