@@ -66,7 +66,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return null;
 
         case AuthStatus.authenticated:
-          if (isAuthRoute || isIntroRoute || isOnboardingRoute) {
+          if (isAuthRoute || isIntroRoute) {
             return '/home';
           }
           return null;
