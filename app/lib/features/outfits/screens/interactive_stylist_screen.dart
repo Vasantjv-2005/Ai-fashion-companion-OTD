@@ -70,7 +70,7 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -220,7 +220,7 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: colors.accent,
+                      color: colors.primaryButtonBg,
                       shape: BoxShape.circle,
                     ),
                     child: IconButton(
