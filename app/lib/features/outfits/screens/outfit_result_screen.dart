@@ -130,46 +130,19 @@ class OutfitResultScreen extends ConsumerWidget {
                   ])),
                 ])),
               const SizedBox(height: 10),
-              // "Why This Look" Trigger Tile
-                        OtdCard(
-                          padding: const EdgeInsets.all(14),
-                          borderRadius: 16,
-                          borderColor: colors.accent.withValues(alpha: 0.3),
-                          color: colors.accentTint,
-                          onTap: () => context.push('/plan/why'),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(Iconsax.info_circle, size: 16, color: colors.accent),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Why it works',
-                                    style: OtdTokens.label(
-                                      color: colors.isDark ? colors.accent : OtdTokens.goldDeep,
-                                      weight: FontWeight.w700,
-                                      letterSpacing: 0.8,
-                                    ).copyWith(fontSize: 10.5),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Inspect rationale & color synergy',
-                                style: OtdTokens.bodySmall(color: colors.textSecondary),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              OtdCard(
+                padding: const EdgeInsets.all(16),
+                color: colors.accentTint,
+                onTap: () => context.push('/plan/why'),
+                child: Row(children: [
+                  Icon(Iconsax.info_circle, size: 20, color: colors.accent),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text('Why this works', style: OtdTokens.bodyMedium(
+                    color: colors.textPrimary, weight: FontWeight.w600))),
+                  Icon(Icons.chevron_right, size: 18, color: colors.textSecondary),
+                ]),
               ),
-
-              const SizedBox(height: 24),
-
+              const SizedBox(height: 20),
               // Action Buttons Row: Save & Wear today
               Row(
                 children: [
