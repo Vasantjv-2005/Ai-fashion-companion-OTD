@@ -1,14 +1,18 @@
-name: FashionCLIP CPU checks
+name: OTD recognition and account integration
 on:
   push:
     branches: [Balaji-phase1]
-    paths: ['AI-FASHION-OTD/ai-service/**', '.github/workflows/fashionclip.yml']
+    paths: ['AI-FASHION-OTD/src/**', 'app/test/connected_wardrobe_test.dart', 'AI-FASHION-OTD/ai-service/**', '.github/workflows/fashionclip.yml']
 permissions:
   contents: read
 jobs:
   recognition:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 22
+    services:
+      mongo:
+        image: mongo:8.0
+        ports: ['27017:27017']
     defaults:
       run:
         working-directory: AI-FASHION-OTD/ai-service
@@ -28,3 +32,33 @@ jobs:
           HF_HUB_DISABLE_XET: '1'
           HF_HUB_DOWNLOAD_TIMEOUT: '120'
         run: python -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.7'
+      - run: npm ci
+        working-directory: AI-FASHION-OTD
+      - name: Test real APIs with a disposable database and a generated JPEG
+        working-directory: .
+        env:
+          NODE_ENV: test
+          MONGODB_URI: mongodb://127.0.0.1:27017/otd_ci
+          AI_SERVICE_URL: http://127.0.0.1:8000
+          HF_HUB_OFFLINE: '1'
+          PORT: '5000'
+        run: |
+          export JWT_ACCESS_SECRET="$(openssl rand -hex 32)"
+          python -c "from PIL import Image; Image.new('RGB',(96,96),'navy').save('/tmp/otd-test.jpg')"
+          python -m uvicorn app.main:app --app-dir AI-FASHION-OTD/ai-service --host 127.0.0.1 --port 8000 &
+          ai=$!
+          (cd AI-FASHION-OTD && exec ./node_modules/.bin/tsx src/server.ts) &
+          api=$!
+          trap 'kill "$api" "$ai" 2>/dev/null || true' EXIT
+          for port in 5000 8000; do
+            curl -fsS --retry 20 --retry-connrefused --retry-delay 2 "http://127.0.0.1:$port/health"
+          done
+          cd app
+          flutter test --dart-define=OTD_INTEGRATION=true test/connected_wardrobe_test.dart
