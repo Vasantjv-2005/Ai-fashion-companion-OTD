@@ -39,13 +39,9 @@ class OtdBottomNav extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 64,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // 4 Navigation tabs row
-              Row(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _NavTabItem(
@@ -60,8 +56,16 @@ class OtdBottomNav extends StatelessWidget {
                     isSelected: currentIndex == 1,
                     onTap: () => onTabSelected(1),
                   ),
-                  // Spacer for center raised button
-                  const SizedBox(width: 58),
+                  IconButton.filled(
+                    tooltip: 'Add a piece',
+                    style: IconButton.styleFrom(
+                      backgroundColor: OtdTokens.gold,
+                      foregroundColor: OtdTokens.espresso,
+                      minimumSize: const Size.square(48),
+                    ),
+                    onPressed: onCreatePressed,
+                    icon: const Icon(Iconsax.add, size: 26),
+                  ),
                   _NavTabItem(
                     icon: Iconsax.magic_star,
                     label: 'Stylist',
@@ -75,47 +79,6 @@ class OtdBottomNav extends StatelessWidget {
                     onTap: () => onTabSelected(3),
                   ),
                 ],
-              ),
-
-              // Raised Center Gold "+" Button
-              Positioned(
-                top: -18,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: GestureDetector(
-                    onTap: onCreatePressed,
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: OtdTokens.gold,
-                        border: Border.all(
-                          color: colors.card,
-                          width: 3.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: OtdTokens.gold.withValues(alpha: 0.45),
-                            blurRadius: 14,
-                            spreadRadius: 1,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Iconsax.add,
-                          size: 26,
-                          color: OtdTokens.espresso,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ),
@@ -139,14 +102,23 @@ class _NavTabItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = OtdColors.of(context);
-    final color = isSelected ? colors.accent : colors.textMuted;
+    final color = isSelected ? colors.textPrimary : colors.textSecondary;
+    final compact = MediaQuery.textScalerOf(context).scale(12) * 4.6 >
+        (MediaQuery.sizeOf(context).width - 56) / 4;
 
     return Expanded(
-      child: InkWell(
+      child: Semantics(
+        selected: isSelected,
+        button: true,
+        label: compact ? label : null,
+        child: InkWell(
         onTap: onTap,
         splashColor: Colors.transparent,
         highlightColor: Colors.transparent,
-        child: Column(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
@@ -154,9 +126,10 @@ class _NavTabItem extends StatelessWidget {
               size: 22,
               color: color,
             ),
-            const SizedBox(height: 3),
-            Text(
+            if (!compact) const SizedBox(height: 3),
+            if (!compact) Text(
               label,
+              textAlign: TextAlign.center,
               style: OtdTokens.label(
                 color: color,
                 weight: isSelected ? FontWeight.w600 : FontWeight.w500,
@@ -165,6 +138,8 @@ class _NavTabItem extends StatelessWidget {
             ),
           ],
         ),
+      ),
+      ),
       ),
     );
   }
