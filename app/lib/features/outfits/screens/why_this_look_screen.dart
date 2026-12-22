@@ -21,7 +21,7 @@ class WhyThisLookScreen extends ConsumerWidget {
         backgroundColor: colors.canvas,
         body: Center(
           child: OtdButton(
-            text: 'Return Home',
+            text: 'Back to home',
             width: 160,
             onPressed: () => context.go('/home'),
           ),
@@ -32,34 +32,34 @@ class WhyThisLookScreen extends ConsumerWidget {
     final rationales = [
       {
         'icon': Iconsax.heart,
-        'title': 'Occasion Synergy',
-        'subtitle': 'Formality & Cut Balance',
+        'title': 'The occasion',
+        'subtitle': 'Dress code',
         'body':
-            'Formality index calibrated for ${outfit.venue}. Structured shoulder lines paired with tailored fluidity match ambient expectations.',
+            'This combination is planned for ${outfit.venue.isEmpty ? outfit.occasion.name : outfit.venue}.',
       },
       {
         'icon': Iconsax.sun_1,
-        'title': 'Weather Adaptation',
-        'subtitle': 'Thermal & Fiber Responsiveness',
+        'title': 'The weather',
+        'subtitle': 'Temperature and layers',
         'body': outfit.weatherRationale,
       },
       {
         'icon': Iconsax.magic_star,
-        'title': 'Style Calibration',
-        'subtitle': 'Personal Persona Match',
+        'title': 'Your style',
+        'subtitle': 'Preferences',
         'body':
-            'Synthesizes your ${profile.stylePersonas.join(' & ')} aesthetic with proportional fit flattering your ${profile.bodyShape} silhouette.',
+            'Your style preferences include ${profile.stylePersonas.join(', ')}.',
       },
       {
         'icon': Iconsax.colorfilter,
-        'title': 'Colour Harmony',
-        'subtitle': 'Tonal Contrast & Palettes',
+        'title': 'Color',
+        'subtitle': 'The palette',
         'body': outfit.paletteRationale,
       },
       {
         'icon': Icons.checkroom,
-        'title': 'Wardrobe Synergy',
-        'subtitle': 'Ambient Destination Fit',
+        'title': 'The pieces',
+        'subtitle': 'Where to start',
         'body': outfit.venueRationale,
       },
     ];
@@ -70,7 +70,7 @@ class WhyThisLookScreen extends ConsumerWidget {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () => context.pop(),
         ),
       ),
@@ -96,7 +96,7 @@ class WhyThisLookScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'How OTD fashion intelligence arrived at this recommendation.',
+                      'How the pieces work together.',
                       style: OtdTokens.bodyMedium(color: colors.textMuted),
                     ),
 
