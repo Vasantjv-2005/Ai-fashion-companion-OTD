@@ -525,7 +525,7 @@ class AccountWardrobe implements WardrobeRepository {
     return _decode(body['data'], await SharedPreferences.getInstance());
   }
 
-  Future<void> _save(WardrobeItem item, bool create) async {
+  Future<String> _save(WardrobeItem item, bool create) async {
     final payload = _payload(item);
     if (!create) {
       // Preserve server-only categories and styles if the user didn't edit them.
@@ -542,12 +542,30 @@ class AccountWardrobe implements WardrobeRepository {
       'timesWorn': item.timesWorn, 'fabric': item.fabric, 'fit': item.fit,
       'icon': item.icon, 'subType': item.subType,
     }));
+    return id;
+  }
+
+  Future<bool> addWithPhoto(WardrobeItem item) async {
+    final id = await _save(item, true);
+    // The garment already exists. A photo failure must not trigger another POST.
+    try {
+      final file = File(item.imageUrl);
+      if (await file.length() > 5 * 1024 * 1024) return false;
+      await account.uploadPhoto(_epoch, id, await file.readAsBytes());
+      return true;
+    } on Exception {
+      return false;
+    }
   }
 
   @override
-  Future<void> addWardrobeItem(WardrobeItem item) => _save(item, true);
+  Future<void> addWardrobeItem(WardrobeItem item) async {
+    await _save(item, true);
+  }
   @override
-  Future<void> updateWardrobeItem(WardrobeItem item) => _save(item, false);
+  Future<void> updateWardrobeItem(WardrobeItem item) async {
+    await _save(item, false);
+  }
   @override
   Future<void> deleteWardrobeItem(String id) async {
     await account.request(_epoch, 'DELETE', _path(id));
@@ -594,6 +612,14 @@ class WardrobeNotifier extends StateNotifier<AsyncValue<List<WardrobeItem>>> {
     } catch (e, st) {
       if (mounted) state = AsyncValue.error(e, st);
     }
+  }
+
+  Future<bool> addWithPhoto(WardrobeItem item) async {
+    final repo = _repo;
+    if (repo is! AccountWardrobe) throw StateError('Connect an account to upload photos.');
+    final uploaded = await repo.addWithPhoto(item);
+    await loadItems();
+    return uploaded;
   }
 
   Future<void> addItem(WardrobeItem item) async {
