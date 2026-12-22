@@ -8,9 +8,8 @@ import {
   Outlet,
   type Location,
 } from 'react-router-dom';
-import { ThemeProvider } from './context/ThemeContext';
+import { ThemeProvider, ClosetProvider } from './context/StudioProviders';
 import { AuthProvider } from './context/AuthContext';
-import { ClosetProvider } from './context/ClosetContext';
 import { useAuth } from './hooks/useAuth';
 import { getWorkspaceScopeId, resolveWorkspaceScope } from './utils/authStorage';
 import { StudioRouteGuard } from './components/auth/StudioRouteGuard';
