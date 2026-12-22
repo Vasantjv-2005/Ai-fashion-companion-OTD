@@ -50,7 +50,10 @@ class _OnboardingAboutScreenState extends ConsumerState<OnboardingAboutScreen> {
     final profile = ref.read(userProfileProvider);
     _gender = profile.gender;
     _bodyShape = profile.bodyShape.isNotEmpty ? profile.bodyShape : 'Rectangle';
-    if (profile.weightKg > 0) _weightKg = profile.weightKg;
+    final cm = RegExp(r'(\d+(?:\.\d+)?)\s*cm', caseSensitive: false).firstMatch(profile.height);
+    final height = double.tryParse(cm?.group(1) ?? profile.height);
+    if (height != null && height.isFinite) _heightCm = height.clamp(140, 215).toDouble();
+    if (profile.weightKg > 0) _weightKg = profile.weightKg.clamp(40, 140).toDouble();
   }
 
   void _handleNext() {
@@ -108,7 +111,7 @@ class _OnboardingAboutScreenState extends ConsumerState<OnboardingAboutScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Calibrate your silhouette so OTD can recommend silhouettes that flatter your proportions.',
+                      'Set your measurements and shape to personalize outfit suggestions.',
                       style: OtdTokens.bodyMedium(color: colors.textMuted),
                     ),
 
@@ -116,23 +119,18 @@ class _OnboardingAboutScreenState extends ConsumerState<OnboardingAboutScreen> {
 
                     // Gender Selection
                     Text(
-                      'GENDER IDENTIFICATION',
+                      'GENDER',
                       style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.0),
                     ),
                     const SizedBox(height: 10),
-                    Row(
+                    Wrap(spacing: 8, runSpacing: 8,
                       children: ['Male', 'Female', 'Other'].map((g) {
                         final isSelected = _gender == g;
-                        return Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: OtdChip(
-                              label: g,
-                              isSelected: isSelected,
-                              height: 44,
-                              onTap: () => setState(() => _gender = g),
-                            ),
-                          ),
+                        return OtdChip(
+                          label: g,
+                          isSelected: isSelected,
+                          height: 44,
+                          onTap: () => setState(() => _gender = g),
                         );
                       }).toList(),
                     ),
