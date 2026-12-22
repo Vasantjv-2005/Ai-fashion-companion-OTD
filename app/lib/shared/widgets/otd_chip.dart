@@ -37,7 +37,7 @@ class OtdChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
           curve: Curves.easeInOut,
-          constraints: BoxConstraints(minHeight: height ?? 36),
+          constraints: BoxConstraints(minHeight: height),
           padding: padding,
           decoration: BoxDecoration(
             color: bg,
