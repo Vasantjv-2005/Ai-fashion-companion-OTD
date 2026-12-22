@@ -1441,24 +1441,27 @@ export const AppStudio: React.FC<AppStudioProps> = ({
   // Active pool based on current view mode
   const currentPool = closetViewMode === 'active' ? activeClosetItems : archivedClosetItems;
 
-  // Filter and sort items (immutable sorting)
+  const hasClosetFilters = Boolean(closetSearch.trim()) || closetCategoryFilter !== 'all' || closetFormalityFilter !== 'all';
+  const clearClosetFilters = () => {
+    setClosetSearch('');
+    setClosetCategoryFilter('all');
+    setClosetFormalityFilter('all');
+  };
   const filteredAndSortedClosetItems = useMemo(() => {
+    const terms = closetSearch.toLowerCase().split(/\s+/).filter(Boolean);
     const filtered = currentPool.filter((item) => {
-      const query = closetSearch.trim().toLowerCase();
-      const matchesSearch =
-        query === '' ||
-        item.name.toLowerCase().includes(query) ||
-        item.brand.toLowerCase().includes(query) ||
-        item.color.toLowerCase().includes(query) ||
-        item.subType.toLowerCase().includes(query) ||
-        (item.description ? item.description.toLowerCase().includes(query) : false);
+      if (terms.length) {
+        const details = [item.name, item.brand, item.color, item.subType, item.category,
+          item.description, item.fit, item.pattern, ...(item.season ?? [])].join(' ').toLowerCase();
+        if (!terms.every(term => details.includes(term))) return false;
+      }
 
       const matchesCategory =
         closetCategoryFilter === 'all' || item.category === closetCategoryFilter;
       const matchesFormality =
         closetFormalityFilter === 'all' || item.formality === closetFormalityFilter;
 
-      return matchesSearch && matchesCategory && matchesFormality;
+      return matchesCategory && matchesFormality;
     });
 
     // Pure immutable sort without mutating the original array
@@ -3662,12 +3665,12 @@ export const AppStudio: React.FC<AppStudioProps> = ({
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="font-playfair text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">
-                    Digital Closet Matrix
+                    Your closet
                   </h2>
                   <p className="text-xs text-[var(--text-muted)] mt-1">
                     {closetViewMode === 'active'
-                      ? `${activeClosetItems.length} active pieces cataloged • Ready for AI styling & destination adaptation`
-                      : `${archivedClosetItems.length} archived pieces • Safely preserved off-rotation`}
+                      ? 'Active pieces are available for outfit suggestions.'
+                      : 'Archived pieces stay out of outfit suggestions.'}
                   </p>
                 </div>
 
@@ -3749,33 +3752,39 @@ export const AppStudio: React.FC<AppStudioProps> = ({
               )}
 
               {/* Search, Filter & Sorting Bar */}
-              <div className="space-y-3">
-                <div className="flex flex-col sm:flex-row items-center gap-3">
+              <div role="group" aria-label="Closet filters" className="space-y-3 min-w-0">
+                <div className="flex flex-col xl:flex-row items-center gap-3">
                   {/* Search Input */}
                   <div className="relative flex-1 w-full">
                     <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
                     <input
                       type="text"
                       maxLength={CLOSET_SEARCH_MAX_LENGTH}
-                      placeholder="Search garments by name, brand, color, or fabric..."
+                      placeholder="Name, brand or color"
+                      onKeyDown={event => {
+                        if (event.key === 'Escape' && closetSearch) {
+                          event.stopPropagation();
+                          setClosetSearch('');
+                        }
+                      }}
                       value={closetSearch}
                       onChange={(e) => setClosetSearch(e.target.value)}
                       aria-label="Search garments in closet"
-                      className="w-full pl-10 pr-9 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-card)] text-xs text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-primary)] focus:border-[var(--gold-primary)]"
+                      className="w-full min-h-11 pl-10 pr-11 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-card)] text-base sm:text-sm text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-primary)] focus:border-[var(--gold-primary)]"
                     />
                     {closetSearch && (
                       <button
                         type="button"
                         onClick={() => setClosetSearch('')}
                         aria-label="Clear search"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                        className="absolute right-0 size-11 grid place-items-center top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2.5 w-full min-w-0 xl:w-auto">
                     {/* Formality Filter */}
                     <select
                       value={closetFormalityFilter}
@@ -3785,7 +3794,7 @@ export const AppStudio: React.FC<AppStudioProps> = ({
                         )
                       }
                       aria-label="Filter by formality tier"
-                      className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-card)] text-xs text-[var(--text-heading)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-primary)] focus:border-[var(--gold-primary)] cursor-pointer"
+                      className="w-full min-w-0 min-h-11 px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-card)] text-sm text-[var(--text-heading)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-primary)] focus:border-[var(--gold-primary)] cursor-pointer"
                     >
                       <option value="all">All Formality Tiers</option>
                       <option value={1}>Tier 1: Casual / Street</option>
@@ -3796,7 +3805,7 @@ export const AppStudio: React.FC<AppStudioProps> = ({
                     </select>
 
                     {/* Sorting Dropdown */}
-                    <div className="relative flex-1 sm:flex-initial">
+                    <div className="relative min-w-0">
                       <select
                         value={closetSortOption}
                         onChange={(e) => {
@@ -3812,7 +3821,7 @@ export const AppStudio: React.FC<AppStudioProps> = ({
                           }
                         }}
                         aria-label="Sort wardrobe garments"
-                        className="w-full px-3.5 py-2 pr-8 rounded-xl bg-[var(--bg-card)] border border-[var(--border-card)] text-xs text-[var(--text-heading)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-primary)] focus:border-[var(--gold-primary)] cursor-pointer appearance-none font-medium"
+                        className="w-full min-w-0 min-h-11 px-3.5 py-2 pr-8 rounded-xl bg-[var(--bg-card)] border border-[var(--border-card)] text-sm text-[var(--text-heading)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-primary)] focus:border-[var(--gold-primary)] cursor-pointer appearance-none font-medium"
                       >
                         <option value="recent">Recently Added</option>
                         <option value="oldest">Oldest</option>
@@ -3840,8 +3849,9 @@ export const AppStudio: React.FC<AppStudioProps> = ({
                     <button
                       key={tab.id}
                       type="button"
+                      aria-pressed={closetCategoryFilter === tab.id}
                       onClick={() => setClosetCategoryFilter(tab.id)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                      className={`min-h-10 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                         closetCategoryFilter === tab.id
                           ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
                           : 'bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-heading)] border border-[var(--border-card)]'
@@ -3851,6 +3861,17 @@ export const AppStudio: React.FC<AppStudioProps> = ({
                     </button>
                   ))}
                 </div>
+                {hasClosetFilters && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span role="status" className="text-[var(--text-muted)]">
+                      {filteredAndSortedClosetItems.length} of {currentPool.length} {currentPool.length === 1 ? 'piece' : 'pieces'}
+                    </span>
+                    <button type="button" onClick={clearClosetFilters}
+                      className="min-h-11 px-3 rounded-xl underline underline-offset-4 font-semibold hover:bg-[var(--pill-bg)] cursor-pointer">
+                      Clear filters
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Garment Matrix Area with Distinct Empty States */}
@@ -3911,25 +3932,15 @@ export const AppStudio: React.FC<AppStudioProps> = ({
                 <div className="py-16 text-center rounded-3xl border border-dashed border-[var(--border-card)] p-8 space-y-3 bg-[var(--pill-bg)]/30 max-w-md mx-auto my-6 animate-in fade-in">
                   <Shirt className="w-10 h-10 mx-auto text-[var(--text-muted)]" />
                   <h4 className="font-playfair text-lg font-bold text-[var(--text-heading)]">
-                    No garments match your search
+                    No matching pieces
                   </h4>
                   <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
-                    No garments match "{closetSearch || 'the selected filters'}". Try adjusting your search query, formality tier, or category filter.
+                    Try another name, color or filter.
                   </p>
-                  <button
-                    onClick={() => {
-                      setClosetSearch('');
-                      setClosetCategoryFilter('all');
-                      setClosetFormalityFilter('all');
-                    }}
-                    className="px-5 py-2 rounded-full border border-[var(--border-gold)] text-[var(--gold-primary)] text-xs font-semibold hover:bg-[var(--pill-bg)] transition-colors cursor-pointer"
-                  >
-                    Clear All Filters
-                  </button>
                 </div>
               ) : (
                 /* RESPONSIVE GARMENT MATRIX GRID */
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
                   {filteredAndSortedClosetItems.map((piece) => (
                     <button
                       key={piece.id}
