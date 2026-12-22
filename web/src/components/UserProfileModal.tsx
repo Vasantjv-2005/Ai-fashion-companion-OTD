@@ -72,6 +72,8 @@ const UserProfileModalDialog: React.FC<Omit<UserProfileModalProps, 'isOpen'>> = 
   const { profile, updateProfile } = useCloset();
   const initialUnitSystem = loadStoredSettings().measurementUnit;
   const [unitSystem, setUnitSystem] = useState<'metric' | 'imperial'>(initialUnitSystem);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const [nameError, setNameError] = useState(false);
   const [name, setName] = useState(profile.name);
   const [wardrobeFocus, setWardrobeFocus] = useState<WardrobeFocus>(profile.wardrobeFocus || 'personalize');
   const [height, setHeight] = useState(() =>
@@ -163,6 +165,11 @@ const UserProfileModalDialog: React.FC<Omit<UserProfileModalProps, 'isOpen'>> = 
       return;
     }
 
+    if (!name.trim()) {
+      setNameError(true);
+      nameInput.current?.focus();
+      return;
+    }
     const activeHeightUnit = unitSystem === 'imperial' ? 'ft' : 'cm';
     const activeWeightUnit = unitSystem === 'imperial' ? 'lbs' : 'kg';
     const nextHeightError = validateOptionalHeight(height, activeHeightUnit);
@@ -178,7 +185,7 @@ const UserProfileModalDialog: React.FC<Omit<UserProfileModalProps, 'isOpen'>> = 
       saveTimerRef.current = null;
     }
     updateProfile({
-      name,
+      name: name.trim(),
       wardrobeFocus,
       height: formatHeightForStorage(height, activeHeightUnit),
       weight: formatWeightForStorage(weight, activeWeightUnit),
@@ -232,9 +239,9 @@ const UserProfileModalDialog: React.FC<Omit<UserProfileModalProps, 'isOpen'>> = 
           </div>
           <div>
             <h3 id="user-profile-title" className="font-serif-luxury text-2xl font-bold text-[var(--text-heading)]">
-              Your Style DNA & Profile
+              Your profile
             </h3>
-            <p className="text-xs text-[var(--text-muted)] font-medium">Calibrate your personal styling rules for OTD</p>
+            <p className="text-xs text-[var(--text-muted)] font-medium">Choose how OTD styles your outfits on this device.</p>
           </div>
         </div>
 
@@ -303,12 +310,17 @@ const UserProfileModalDialog: React.FC<Omit<UserProfileModalProps, 'isOpen'>> = 
               </label>
               <input
                 id="profile-name-input"
+                ref={nameInput}
+                autoComplete="given-name"
+                aria-invalid={nameError}
+                aria-describedby={nameError ? 'profile-name-error' : undefined}
                 type="text"
                 maxLength={100}
                 value={name}
-                onChange={e => setName(e.target.value)}
+                onChange={e => { setName(e.target.value); setNameError(false); }}
                 className="w-full min-w-0 bg-[var(--bg-card-inner)] border border-[var(--border-card)] rounded-xl px-3 py-2.5 text-[var(--text-heading)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-primary)] focus:border-[var(--gold-primary)] font-medium"
               />
+              {nameError && <p id="profile-name-error" role="alert" className="mt-2 text-rose-500">Enter your preferred name.</p>}
             </div>
             <div className="sm:col-span-1 min-[360px]:col-span-1">
               <label
@@ -462,12 +474,13 @@ const UserProfileModalDialog: React.FC<Omit<UserProfileModalProps, 'isOpen'>> = 
           <button
             type="button"
             onClick={handleSave}
+            disabled={saved}
             className="gold-btn w-full py-3.5 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-primary)]"
           >
             {saved ? (
               <>
                 <Check className="w-4 h-4 text-emerald-300 dark:text-emerald-700 stroke-[3]" />
-                <span>Profile Calibrated & Saved!</span>
+                <span>Profile updated</span>
               </>
             ) : (
               <>
