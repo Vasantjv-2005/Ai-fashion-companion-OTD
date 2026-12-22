@@ -254,7 +254,7 @@ export function checkGarmentInCloset(
 }
 
 interface ClosetContextType {
-  syncWardrobe: () => Promise<string>;
+  syncWardrobe: (includePhotos?: boolean) => Promise<string>;
   profile: UserProfile;
   updateProfile: (newProfile: Partial<UserProfile>) => void;
   closet: ClosetItem[];
@@ -678,7 +678,7 @@ export const ClosetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const syncing = useRef(false);
-  const syncWardrobe = async (): Promise<string> => {
+  const syncWardrobe = async (includePhotos = false): Promise<string> => {
     if (!ownerUserId || syncing.current) throw new Error('Sign in or wait for the current sync.');
     syncing.current = true;
     const generation = scopeGenerationRef.current;
@@ -729,6 +729,7 @@ export const ClosetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
       const keys = new Map(Array.from(remote.values(), item => [key(item), item.id]));
       const linked = new Map<string, string>();
+      const createdHere = new Set<string>();
       let sent = 0;
       for (const item of activeWorkspace.closet) {
         if (!item.id.startsWith('custom_') || item.isArchived) continue;
@@ -746,10 +747,47 @@ export const ClosetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const created = mapRow(result.data);
           id = created.id;
           remote.set(id, created);
+          createdHere.add(id);
           keys.set(key(item), id);
           sent++;
         }
         linked.set(item.id, id);
+      }
+      let photos = 0;
+      let skipped = 0;
+      if (includePhotos) {
+        for (const item of activeWorkspace.closet) {
+          if (item.isArchived || !item.imageUrl?.startsWith('data:image/')) continue;
+          const id = linked.get(item.id) ?? item.id;
+          const match = remote.get(id);
+          if (!match || match.imageUrl) continue;
+          // Never replace a photo or attach one based only on a name and colour match.
+          if (!createdHere.has(id) && !item.id.startsWith('account_')) {
+            skipped++;
+            continue;
+          }
+          guard();
+          try {
+            if (!/^data:image\/(jpeg|png|webp);base64,/i.test(item.imageUrl) || item.imageUrl.length > 7000000) {
+              throw new Error('Unsupported photo');
+            }
+            const blob = await (await fetch(item.imageUrl)).blob();
+            if (blob.size === 0 || blob.size > 5 * 1024 * 1024) throw new Error('Photo size');
+            const form = new FormData();
+            form.append('image', blob, 'garment.' + blob.type.split('/')[1]);
+            guard();
+            const itemId = id.slice('account_'.length);
+            const result = await apiClient.post<{success: boolean; data: {itemId: string; image: {fileId: string}}}>(
+              '/wardrobe/' + encodeURIComponent(itemId) + '/image', form
+            );
+            if (!result.success || result.data.itemId !== itemId || !result.data.image.fileId) throw new Error('Upload failed');
+            match.imageUrl = API_BASE_URL + '/wardrobe/images/' + encodeURIComponent(result.data.image.fileId);
+            photos++;
+          } catch {
+            skipped++;
+          }
+          guard();
+        }
       }
       guard();
       setWorkspace(prev => {
@@ -765,7 +803,8 @@ export const ClosetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         });
         return {...prev, closet: [...remaining.values(), ...local]};
       });
-      return sent + ' uploaded · ' + remote.size + ' in account';
+      return sent + ' items uploaded · ' + remote.size + ' in account' +
+        (includePhotos ? ' · ' + photos + ' photos uploaded · ' + skipped + ' skipped or failed' : '');
     } finally {
       syncing.current = false;
     }
