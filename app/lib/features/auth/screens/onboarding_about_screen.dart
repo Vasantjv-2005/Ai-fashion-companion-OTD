@@ -226,9 +226,10 @@ class _OnboardingAboutScreenState extends ConsumerState<OnboardingAboutScreen> {
                     GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 1.35,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: MediaQuery.sizeOf(context).width < 350 ||
+                            MediaQuery.textScalerOf(context).scale(14) > 18 ? 1 : 2,
+                        mainAxisExtent: 88 + MediaQuery.textScalerOf(context).scale(78),
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
                       ),
