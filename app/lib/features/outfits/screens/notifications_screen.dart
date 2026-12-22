@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:iconsax/iconsax.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/otd_tokens.dart';
-import '../outfits_repository.dart';
+
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -40,7 +40,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     _items = [
       _NotificationItemData(
         id: '1',
-        title: 'Weather Shift Forecast',
+        title: 'Weather update',
         message: 'Expected evening breeze. Adding a light linen overshirt or knit layer to your look is recommended.',
         time: '2h ago',
         type: 'weather',
@@ -62,7 +62,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ),
       _NotificationItemData(
         id: '4',
-        title: 'Atelier Trend Dispatch',
+        title: 'Style ideas',
         message: 'Monochrome tailoring and earthy taupe tones trending in Milan vernissages this season.',
         time: '2d ago',
         type: 'style',
@@ -88,7 +88,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = OtdColors.of(context);
-    final userProfile = ref.watch(userProfileProvider);
+    
     final unreadCount = _items.where((i) => !i.read).length;
 
     return Scaffold(
@@ -97,32 +97,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${userProfile.city.toUpperCase()} · DISPATCH',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Editorial Notifications',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Updates', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
         actions: [
           if (unreadCount > 0)
             TextButton(
               onPressed: _markAllAsRead,
               child: Text(
-                'Mark read',
+                'Read all',
                 style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700),
               ),
             ),
@@ -137,12 +123,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     Icon(Iconsax.notification_bing, size: 48, color: colors.textMuted),
                     const SizedBox(height: 12),
                     Text(
-                      'No Notifications',
+                      'All caught up',
                       style: OtdTokens.headingSmall(color: colors.textPrimary),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'You are up to date with all style dispatches.',
+                      'New updates will appear here.',
                       style: OtdTokens.bodySmall(color: colors.textSecondary),
                     ),
                   ],
