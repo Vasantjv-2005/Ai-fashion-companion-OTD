@@ -225,11 +225,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
                 // Already have account footer link
                 Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Already have an account? ',
+                  child: Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center,
+                    runSpacing: 6, children: [Text('Have an account? ',
                         style: OtdTokens.bodyMedium(color: colors.textMuted),
                       ),
                       GestureDetector(
