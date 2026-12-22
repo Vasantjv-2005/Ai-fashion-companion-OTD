@@ -246,13 +246,11 @@ class ProfileScreen extends ConsumerWidget {
                       ).copyWith(letterSpacing: 1.5),
                     ),
                     const SizedBox(height: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: colors.card,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: colors.border),
-                      ),
-                      child: Column(
+                    Material(
+                    color: colors.card, clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(color: colors.border)),
+                    child: Column(
                         children: [
                           _buildMenuRow(
                             icon: Iconsax.user_octagon,
@@ -327,13 +325,11 @@ class ProfileScreen extends ConsumerWidget {
                       ).copyWith(letterSpacing: 1.5),
                     ),
                     const SizedBox(height: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: colors.card,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: colors.border),
-                      ),
-                      child: Column(
+                    Material(
+                    color: colors.card, clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(color: colors.border)),
+                    child: Column(
                         children: [
                           _buildMenuRow(
                             icon: Iconsax.chart_2,
@@ -416,13 +412,11 @@ onTap: () => context.push('/community'),
                       ).copyWith(letterSpacing: 1.5),
                     ),
                     const SizedBox(height: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: colors.card,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: colors.border),
-                      ),
-                      child: Column(
+                    Material(
+                    color: colors.card, clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(color: colors.border)),
+                    child: Column(
                         children: [
                           _buildMenuRow(
                             icon: Iconsax.clipboard_text,
@@ -462,13 +456,11 @@ onTap: () => context.push('/community'),
                   horizontal: OtdTokens.screenPaddingH,
                   vertical: 16,
                 ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: colors.card,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: ListTile(
+                child: Material(
+                    color: colors.card, clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(color: colors.border)),
+                    child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
                     leading: Container(
                       padding: const EdgeInsets.all(8.0),
