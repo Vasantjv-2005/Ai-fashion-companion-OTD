@@ -45,16 +45,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  void _showComingSoon(String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature is coming soon in the next release.'),
-        backgroundColor: OtdTokens.goldDeep,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = OtdColors.of(context);
@@ -197,28 +187,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 const SizedBox(height: 12),
 
-                // Forgot Password link
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => _showComingSoon('Password Reset'),
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(50, 30),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      'Forgot Password?',
-                      style: OtdTokens.bodySmall(
-                        color: colors.accentDeep,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 28),
-
                 // Primary Login Button
                 OtdButton(
                   text: 'Login',
@@ -227,49 +195,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
 
                 const SizedBox(height: 32),
-
-                // "Or continue with" divider
-                Row(
-                  children: [
-                    Expanded(child: Divider(color: colors.border)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Text(
-                        'or continue with',
-                        style: OtdTokens.bodySmall(color: colors.textMuted),
-                      ),
-                    ),
-                    Expanded(child: Divider(color: colors.border)),
-                  ],
-                ),
-
-                const SizedBox(height: 24),
-
-                // Social Round Buttons (Google, Apple, Email)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _SocialIconButton(
-                      icon: Icons.g_mobiledata,
-                      iconSize: 34,
-                      onTap: () => _showComingSoon('Google Sign-In'),
-                    ),
-                    const SizedBox(width: 18),
-                    _SocialIconButton(
-                      icon: Icons.apple,
-                      iconSize: 26,
-                      onTap: () => _showComingSoon('Apple Sign-In'),
-                    ),
-                    const SizedBox(width: 18),
-                    _SocialIconButton(
-                      icon: Iconsax.sms,
-                      iconSize: 22,
-                      onTap: () => _showComingSoon('Magic Link Email'),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 36),
 
                 // Sign up footer link
                 Center(
@@ -297,45 +222,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 24),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SocialIconButton extends StatelessWidget {
-  final IconData icon;
-  final double iconSize;
-  final VoidCallback onTap;
-
-  const _SocialIconButton({
-    required this.icon,
-    required this.iconSize,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = OtdColors.of(context);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(28),
-      child: Container(
-        width: 54,
-        height: 54,
-        decoration: BoxDecoration(
-          color: colors.card,
-          shape: BoxShape.circle,
-          border: Border.all(color: colors.border),
-          boxShadow: OtdTokens.softShadow(isDark: colors.isDark, blur: 6, offsetY: 2),
-        ),
-        child: Center(
-          child: Icon(
-            icon,
-            size: iconSize,
-            color: colors.textPrimary,
           ),
         ),
       ),
