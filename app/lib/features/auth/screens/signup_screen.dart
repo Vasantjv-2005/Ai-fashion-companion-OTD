@@ -43,16 +43,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     }
   }
 
-  void _showComingSoon(String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature is coming soon in the next release.'),
-        backgroundColor: OtdTokens.goldDeep,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = OtdColors.of(context);
@@ -231,49 +221,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
                 const SizedBox(height: 32),
 
-                // "Or continue with" divider
-                Row(
-                  children: [
-                    Expanded(child: Divider(color: colors.border)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Text(
-                        'or continue with',
-                        style: OtdTokens.bodySmall(color: colors.textMuted),
-                      ),
-                    ),
-                    Expanded(child: Divider(color: colors.border)),
-                  ],
-                ),
-
-                const SizedBox(height: 24),
-
-                // Social Round Buttons (Google, Apple, Email)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _SocialIconButton(
-                      icon: Icons.g_mobiledata,
-                      iconSize: 34,
-                      onTap: () => _showComingSoon('Google Sign-Up'),
-                    ),
-                    const SizedBox(width: 18),
-                    _SocialIconButton(
-                      icon: Icons.apple,
-                      iconSize: 26,
-                      onTap: () => _showComingSoon('Apple Sign-Up'),
-                    ),
-                    const SizedBox(width: 18),
-                    _SocialIconButton(
-                      icon: Iconsax.sms,
-                      iconSize: 22,
-                      onTap: () => _showComingSoon('Email Sign-Up'),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 36),
-
                 // Already have account footer link
                 Center(
                   child: Row(
@@ -300,45 +247,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 const SizedBox(height: 24),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SocialIconButton extends StatelessWidget {
-  final IconData icon;
-  final double iconSize;
-  final VoidCallback onTap;
-
-  const _SocialIconButton({
-    required this.icon,
-    required this.iconSize,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = OtdColors.of(context);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(28),
-      child: Container(
-        width: 54,
-        height: 54,
-        decoration: BoxDecoration(
-          color: colors.card,
-          shape: BoxShape.circle,
-          border: Border.all(color: colors.border),
-          boxShadow: OtdTokens.softShadow(isDark: colors.isDark, blur: 6, offsetY: 2),
-        ),
-        child: Center(
-          child: Icon(
-            icon,
-            size: iconSize,
-            color: colors.textPrimary,
           ),
         ),
       ),
