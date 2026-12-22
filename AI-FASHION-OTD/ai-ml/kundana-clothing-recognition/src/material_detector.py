@@ -1,5 +1,6 @@
+
 import torch
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 
 class MaterialDetector:
@@ -10,120 +11,290 @@ class MaterialDetector:
         self.processor = model_manager.processor
         self.device = model_manager.device
 
+        self.UNKNOWN_THRESHOLD = 0.18
+
         self.material_prompts = {
+
             "Cotton": [
-                "a cotton fabric clothing item",
-                "clothing made of soft cotton",
-                "a garment with cotton texture"
+                "a clothing garment made from cotton fabric",
+                "a soft breathable cotton shirt or garment",
+                "natural cotton textile with a matte surface",
+                "a garment with visible cotton fabric texture",
+                "a close up photograph of woven cotton clothing"
             ],
+
             "Denim": [
-                "a denim clothing item",
-                "clothing made of denim fabric",
-                "a garment with denim texture"
+                "a garment made from blue denim fabric",
+                "a pair of jeans made from denim textile",
+                "thick cotton denim with a diagonal twill weave",
+                "a denim jacket or denim trousers",
+                "a close up photograph of denim fabric texture"
             ],
+
             "Wool": [
-                "a wool clothing item",
-                "clothing made of wool",
-                "a garment with wool texture"
+                "a garment made from natural wool fabric",
+                "a warm wool sweater with visible wool fibres",
+                "a knitted wool clothing item",
+                "a thick wool coat or winter garment",
+                "a close up photograph of wool textile"
             ],
+
             "Silk": [
-                "a silk clothing item",
-                "clothing made of silk fabric",
-                "a garment with smooth silk texture"
+                "a garment made from silk fabric",
+                "a smooth silk dress with a soft natural sheen",
+                "lightweight silk textile with a flowing appearance",
+                "a traditional silk saree fabric",
+                "a close up photograph of smooth silk material"
             ],
+
             "Polyester": [
-                "a polyester clothing item",
-                "clothing made of polyester",
-                "a garment with synthetic polyester texture"
+                "a garment made from polyester synthetic fabric",
+                "a lightweight polyester clothing item",
+                "synthetic polyester textile with a smooth surface",
+                "a polyester sportswear garment",
+                "a close up photograph of polyester fabric"
             ],
+
             "Linen": [
-                "a linen clothing item",
-                "clothing made of linen fabric",
-                "a garment with linen texture"
+                "a garment made from natural linen fabric",
+                "a breathable linen shirt with a slightly textured surface",
+                "linen textile with visible natural fibres",
+                "a lightweight linen kurta or dress",
+                "a close up photograph of woven linen material"
             ],
+
             "Leather": [
-                "a leather clothing item",
-                "clothing made of leather",
-                "a garment with leather texture"
+                "a garment made from genuine leather",
+                "a leather jacket with a smooth textured surface",
+                "a clothing item made from leather material",
+                "a garment with visible leather grain",
+                "a close up photograph of leather texture"
             ],
+
             "Nylon": [
-                "a nylon clothing item",
-                "clothing made of nylon",
-                "a garment with nylon texture"
+                "a garment made from nylon synthetic fabric",
+                "a lightweight nylon sportswear garment",
+                "smooth nylon textile with a synthetic appearance",
+                "a nylon windbreaker or athletic jacket",
+                "a close up photograph of nylon fabric"
             ],
+
             "Fleece": [
-                "a fleece clothing item",
-                "clothing made of fleece",
-                "a garment with fleece texture"
+                "a garment made from soft fleece fabric",
+                "a warm fleece jacket with a fuzzy surface",
+                "a soft brushed fleece sweatshirt",
+                "a thick winter fleece clothing item",
+                "a close up photograph of fleece textile"
             ],
+
             "Unknown": [
-                "a clothing item made of an unknown material",
-                "a fabric that cannot be identified",
-                "a garment with unclear material texture"
+                "a clothing item whose fabric material is unclear",
+                "a garment with an unidentifiable fabric texture",
+                "a clothing photograph where the material cannot be determined",
+                "an unclear fabric surface with no identifiable material"
             ]
         }
 
-        print("Material Detector Connected!")
+        self.materials = list(self.material_prompts.keys())
 
-    def detect_material(self, image_path, top_k=3):
+        # Prepare flattened prompt list
+        self.all_prompts = []
 
-        image = Image.open(image_path).convert("RGB")
+        self.prompt_counts = {}
 
-        materials = list(self.material_prompts.keys())
+        for material, prompts in self.material_prompts.items():
 
-        all_prompts = [
-            prompt
-            for prompts in self.material_prompts.values()
-            for prompt in prompts
-        ]
+            self.prompt_counts[material] = len(prompts)
 
-        inputs = self.processor(
-            text=all_prompts,
-            images=image,
+            self.all_prompts.extend(prompts)
+
+        # Cache material text embeddings once
+        text_inputs = self.processor(
+            text=self.all_prompts,
             return_tensors="pt",
-            padding=True
+            padding=True,
+            truncation=True
         )
 
-        inputs = {
+        text_inputs = {
             key: value.to(self.device)
-            for key, value in inputs.items()
+            for key, value in text_inputs.items()
         }
 
         with torch.inference_mode():
-            outputs = self.model(**inputs)
 
-        logits = outputs.logits_per_image[0]
+            text_outputs = self.model.get_text_features(
+                **text_inputs
+            )
 
-        material_scores = []
+            if hasattr(text_outputs, "text_embeds"):
+                text_features = text_outputs.text_embeds
 
-        for index, material in enumerate(materials):
+            elif isinstance(text_outputs, torch.Tensor):
+                text_features = text_outputs
 
-            start = index * 3
-            end = start + 3
+            elif hasattr(text_outputs, "pooler_output"):
+                text_features = text_outputs.pooler_output
 
-            average_score = logits[start:end].mean()
+            else:
+                text_features = text_outputs.last_hidden_state[:, 0, :]
 
-            material_scores.append(average_score)
+            self.text_features = torch.nn.functional.normalize(
+                text_features,
+                p=2,
+                dim=-1
+            )
 
-        material_scores = torch.stack(material_scores)
-        probabilities = material_scores.softmax(dim=0)
+        # Store indices for each material
+        self.material_indices = {}
 
-        top_k = min(top_k, len(materials))
+        current_index = 0
 
-        values, indices = torch.topk(
-            probabilities,
-            top_k
-        )
+        for material in self.materials:
 
-        results = []
+            count = self.prompt_counts[material]
 
-        for score, index in zip(values, indices):
+            self.material_indices[material] = list(
+                range(current_index, current_index + count)
+            )
 
-            results.append({
-                "material": materials[index.item()],
-                "match_score": round(
-                    score.item() * 100, 2
+            current_index += count
+
+        print("Optimized Material Detector Connected!")
+
+    # --------------------------------------------------
+    # MATERIAL DETECTION
+    # --------------------------------------------------
+
+    def detect_material(self, image_path, top_k=3):
+
+        try:
+
+            top_k = max(1, int(top_k))
+
+            with Image.open(image_path) as image:
+                image = image.convert("RGB")
+
+                inputs = self.processor(
+                    images=image,
+                    return_tensors="pt"
                 )
-            })
 
-        return results
+            inputs = {
+                key: value.to(self.device)
+                for key, value in inputs.items()
+            }
+
+            with torch.inference_mode():
+
+                image_outputs = self.model.get_image_features(
+                    **inputs
+                )
+
+                if hasattr(image_outputs, "image_embeds"):
+                    image_features = image_outputs.image_embeds
+
+                elif isinstance(image_outputs, torch.Tensor):
+                    image_features = image_outputs
+
+                elif hasattr(image_outputs, "pooler_output"):
+                    image_features = image_outputs.pooler_output
+
+                else:
+                    image_features = (
+                        image_outputs.last_hidden_state[:, 0, :]
+                    )
+
+                image_features = torch.nn.functional.normalize(
+                    image_features,
+                    p=2,
+                    dim=-1
+                )
+
+                # Compare image embedding with cached text embeddings
+                similarities = image_features @ self.text_features.T
+
+                if hasattr(self.model, "logit_scale"):
+                    similarities = (
+                        similarities * self.model.logit_scale.exp()
+                    )
+
+                prompt_scores = similarities[0]
+
+                # Average prompt scores for each material
+                material_scores = []
+
+                for material in self.materials:
+
+                    indices = self.material_indices[material]
+
+                    score = prompt_scores[indices].mean()
+
+                    material_scores.append(score)
+
+                material_scores = torch.stack(material_scores)
+
+                probabilities = torch.softmax(
+                    material_scores,
+                    dim=0
+                )
+
+                values, indices = torch.sort(
+                    probabilities,
+                    descending=True
+                )
+
+                best_index = indices[0].item()
+
+                best_material = self.materials[best_index]
+
+                best_score = values[0].item()
+
+                # Return Unknown if the prediction is uncertain
+                if (
+                    best_material == "Unknown"
+                    or best_score < self.UNKNOWN_THRESHOLD
+                ):
+
+                    unknown_score = probabilities[
+                        self.materials.index("Unknown")
+                    ].item()
+
+                    return [{
+                        "material": "Unknown",
+                        "match_score": round(
+                            unknown_score * 100,
+                            2
+                        )
+                    }]
+
+                results = []
+
+                for score, index in zip(values, indices):
+
+                    material = self.materials[index.item()]
+
+                    if material == "Unknown":
+                        continue
+
+                    results.append({
+                        "material": material,
+                        "match_score": round(
+                            score.item() * 100,
+                            2
+                        )
+                    })
+
+                return results[:min(top_k, len(results))]
+
+        except (UnidentifiedImageError, OSError) as error:
+
+            raise ValueError(
+                f"Could not read clothing image: {str(error)}"
+            )
+
+        except Exception as error:
+
+            raise RuntimeError(
+                f"Material detection failed: {str(error)}"
+            )

@@ -11,10 +11,14 @@ class ClothingItem(Base):
 
     category = Column(String, nullable=False)
     color = Column(String, nullable=False)
+    secondary_color = Column(String, default="Unknown")
 
     # Retained for compatibility with existing records.
     fabric = Column(String, default="Unknown")
     pattern = Column(String, default="Unknown")
+    occasion = Column(String, default="Unknown")
+    sleeve = Column(String, default="Unknown")
+    neckline = Column(String, default="Unknown")
 
     confidence = Column(Float, nullable=True)
     image_path = Column(String, nullable=True)

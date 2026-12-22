@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from sqlalchemy import inspect, text
 
 import models
 from database import engine, get_db
@@ -45,6 +46,35 @@ app.add_middleware(
 )
 
 models.Base.metadata.create_all(bind=engine)
+
+
+def ensure_clothing_item_columns():
+    """Add newer clothing attributes to an existing database safely."""
+    required_columns = {
+        "secondary_color": "VARCHAR DEFAULT 'Unknown'",
+        "occasion": "VARCHAR DEFAULT 'Unknown'",
+        "sleeve": "VARCHAR DEFAULT 'Unknown'",
+        "neckline": "VARCHAR DEFAULT 'Unknown'"
+    }
+
+    inspector = inspect(engine)
+    existing_columns = {
+        column["name"]
+        for column in inspector.get_columns("clothing_items")
+    }
+
+    with engine.begin() as connection:
+        for column_name, column_type in required_columns.items():
+            if column_name not in existing_columns:
+                connection.execute(
+                    text(
+                        f"ALTER TABLE clothing_items "
+                        f"ADD COLUMN {column_name} {column_type}"
+                    )
+                )
+
+
+ensure_clothing_item_columns()
 
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "uploads"
@@ -826,8 +856,12 @@ def predict_color(image, model=None, category=None):
 class ClothingCreate(BaseModel):
     category: str
     color: str
+    secondary_color: Optional[str] = "Unknown"
     fabric: Optional[str] = "Unknown"
     pattern: Optional[str] = "Unknown"
+    occasion: Optional[str] = "Unknown"
+    sleeve: Optional[str] = "Unknown"
+    neckline: Optional[str] = "Unknown"
     confidence: Optional[float] = None
     image_path: Optional[str] = None
 
@@ -835,8 +869,12 @@ class ClothingCreate(BaseModel):
 class ClothingUpdate(BaseModel):
     category: Optional[str] = None
     color: Optional[str] = None
+    secondary_color: Optional[str] = None
     fabric: Optional[str] = None
     pattern: Optional[str] = None
+    occasion: Optional[str] = None
+    sleeve: Optional[str] = None
+    neckline: Optional[str] = None
     confidence: Optional[float] = None
     image_path: Optional[str] = None
 
@@ -910,8 +948,12 @@ def serialize_item(item):
         "id": item.id,
         "category": item.category,
         "color": item.color,
+        "secondary_color": getattr(item, "secondary_color", "Unknown") or "Unknown",
         "fabric": item.fabric,
         "pattern": item.pattern,
+        "occasion": getattr(item, "occasion", "Unknown") or "Unknown",
+        "sleeve": getattr(item, "sleeve", "Unknown") or "Unknown",
+        "neckline": getattr(item, "neckline", "Unknown") or "Unknown",
         "confidence": item.confidence,
         "image_path": item.image_path
     }
@@ -1145,8 +1187,12 @@ def add_clothing_item(
     new_item = models.ClothingItem(
         category=clothing.category.strip(),
         color=clothing.color.strip(),
+        secondary_color=clothing.secondary_color or "Unknown",
         fabric=clothing.fabric or "Unknown",
         pattern=clothing.pattern or "Unknown",
+        occasion=clothing.occasion or "Unknown",
+        sleeve=clothing.sleeve or "Unknown",
+        neckline=clothing.neckline or "Unknown",
         confidence=clothing.confidence,
         image_path=saved_image_path
     )
