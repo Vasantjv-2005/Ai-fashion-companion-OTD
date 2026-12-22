@@ -74,11 +74,16 @@ jobs:
       - name: Prepare iOS runner and validate photo permissions
         run: bash prepare_ios.sh
       - run: flutter build ios --simulator --debug
-      - name: Launch on an iPhone simulator and verify the process stays alive
-        timeout-minutes: 8
+      - name: Boot an available iPhone simulator
+        timeout-minutes: 12
         run: |
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for runtime,devs in json.load(sys.stdin)["devices"].items() if ".iOS-" in runtime for d in devs if d["name"].startswith("iPhone")))')
           xcrun simctl bootstatus "$device" -b
+          echo "OTD_SIMULATOR=$device" >> "$GITHUB_ENV"
+      - name: Install OTD and verify the process stays alive for 12 seconds
+        timeout-minutes: 8
+        run: |
+          device="$OTD_SIMULATOR"
           product=build/ios/iphonesimulator/Runner.app
           bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$product/Info.plist")
           xcrun simctl install "$device" "$product"
