@@ -85,25 +85,11 @@ class _OutfitCalendarScreenState extends ConsumerState<OutfitCalendarScreen> {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'OUTFIT CALENDAR',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Schedule & Events',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Calendar', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
         actions: [
           IconButton(
             icon: Icon(Iconsax.add, size: 22, color: colors.accent),
@@ -130,7 +116,7 @@ class _OutfitCalendarScreenState extends ConsumerState<OutfitCalendarScreen> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: colors.card,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: entry.isToday ? colors.accent : colors.border,
                   width: entry.isToday ? 1.5 : 1.0,
@@ -150,9 +136,10 @@ class _OutfitCalendarScreenState extends ConsumerState<OutfitCalendarScreen> {
                   // Day & Date Pill
                   Container(
                     width: 52,
-                    height: 54,
+                    constraints: const BoxConstraints(minHeight: 56),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: entry.isToday ? colors.accent : colors.canvas,
+                      color: entry.isToday ? OtdTokens.gold : colors.canvas,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: entry.isToday ? colors.accent : colors.border,
@@ -166,7 +153,7 @@ class _OutfitCalendarScreenState extends ConsumerState<OutfitCalendarScreen> {
                           style: OtdTokens.caption(
                             color: entry.isToday ? AppTheme.noir : colors.accent,
                             weight: FontWeight.w800,
-                          ).copyWith(fontSize: 9),
+                          ).copyWith(fontSize: 11),
                         ),
                         Text(
                           '${entry.day}',
@@ -193,12 +180,12 @@ class _OutfitCalendarScreenState extends ConsumerState<OutfitCalendarScreen> {
                               style: OtdTokens.caption(
                                 color: colors.accent,
                                 weight: FontWeight.w800,
-                              ).copyWith(fontSize: 9, letterSpacing: 1.0),
+                              ).copyWith(fontSize: 11, letterSpacing: 1.0),
                             ),
                           ),
                         Text(
                           entry.event,
-                          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700).copyWith(fontSize: 15),
+                          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700).copyWith(fontSize: 18),
                         ),
                         const SizedBox(height: 2),
                         Row(
