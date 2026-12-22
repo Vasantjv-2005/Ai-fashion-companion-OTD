@@ -1,0 +1,29 @@
+WEEK 7 CATEGORY EVALUATION
+=============================================
+Total images: 10
+Evaluated images: 10
+Correct predictions: 8
+Incorrect predictions: 2
+Missing predictions: 0
+Accuracy: 80.00%
+
+IMAGE-WISE RESULTS
+black_tshirt.png: Actual=T-Shirt, Predicted=T-Shirt
+blue_jeans.png: Actual=Jeans, Predicted=Jeans
+dress_neckline.png: Actual=Dress, Predicted=Dress
+floral_dress.png: Actual=Dress, Predicted=Dress
+half_sleeve.png: Actual=Shirt, Predicted=Shirt
+hoodie.png: Actual=Hoodie, Predicted=Hoodie
+long_sleeve.png: Actual=Shirt, Predicted=Blouse
+short_sleeve.png: Actual=Shirt, Predicted=T-Shirt
+shirt.png: Actual=Shirt, Predicted=Shirt
+white_shirt.png: Actual=Shirt, Predicted=Shirt
+
+CONFUSION MATRIX
+Actual / Predicted    Blouse        Dress         Hoodie        Jeans         Shirt         T-Shirt       
+Blouse                0             0             0             0             0             0             
+Dress                 0             2             0             0             0             0             
+Hoodie                0             0             1             0             0             0             
+Jeans                 0             0             0             1             0             0             
+Shirt                 1             0             0             0             3             1             
+T-Shirt               0             0             0             0             0             1             
