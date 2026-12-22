@@ -9,7 +9,7 @@ import {
   loadStoredSettings,
   SETTINGS_UPDATED_EVENT,
   type UserSettings,
-} from './ui/SettingsModal';
+} from './ui/settingsStorage';
 import {
   formatHeightForStorage,
   formatWeightForStorage,
