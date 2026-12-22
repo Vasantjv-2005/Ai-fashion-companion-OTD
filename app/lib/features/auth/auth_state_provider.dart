@@ -226,7 +226,9 @@ class AuthNotifier extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final user = _state.user;
     if (user == null) return;
-    await prefs.setBool(_onboardingKey(user), true);
+    if (!await prefs.setBool(_onboardingKey(user), true)) {
+      throw StateError('Could not store onboarding status');
+    }
     if (_state.user != user) return;
 
     _setState(
