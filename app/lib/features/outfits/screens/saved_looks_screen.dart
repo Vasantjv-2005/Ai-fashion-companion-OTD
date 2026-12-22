@@ -54,14 +54,14 @@ class _SavedLooksScreenState extends ConsumerState<SavedLooksScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'SAVED ENSEMBLES',
+              'COLLECTION',
               style: OtdTokens.caption(
                 color: colors.accent,
                 weight: FontWeight.w700,
               ).copyWith(letterSpacing: 2.0),
             ),
             Text(
-              'Saved Looks',
+              'Saved looks',
               style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
             ),
           ],
@@ -154,7 +154,7 @@ class _SavedLooksScreenState extends ConsumerState<SavedLooksScreen> {
                             ),
                             const SizedBox(height: 24),
                             OtdButton(
-                              text: 'Create My Look',
+                              text: 'Plan a look',
                               icon: const Icon(Iconsax.magic_star, size: 18, color: Colors.white),
                               onPressed: () => context.push('/plan'),
                             ),
@@ -170,11 +170,10 @@ class _SavedLooksScreenState extends ConsumerState<SavedLooksScreen> {
                         OtdTokens.screenPaddingH,
                         32,
                       ),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 14,
-                        childAspectRatio: 0.66,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: (MediaQuery.sizeOf(context).width / (155 * MediaQuery.textScalerOf(context).scale(14) / 14)).floor().clamp(1, 5).toInt(),
+                  crossAxisSpacing: 14, mainAxisSpacing: 16,
+                  mainAxisExtent: 184 + MediaQuery.textScalerOf(context).scale(118),
                       ),
                       itemCount: filteredLooks.length,
                       itemBuilder: (context, idx) {
@@ -305,12 +304,12 @@ class _SavedLooksScreenState extends ConsumerState<SavedLooksScreen> {
                     style: OtdTokens.caption(
                       color: colors.accent,
                       weight: FontWeight.w700,
-                    ).copyWith(fontSize: 9, letterSpacing: 1.0),
+                    ).copyWith(fontSize: 11, letterSpacing: 0.4),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     outfit.title,
-                    maxLines: 1,
+                  maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: OtdTokens.label(
                       color: colors.textPrimary,
