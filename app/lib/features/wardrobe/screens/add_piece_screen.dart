@@ -1,3 +1,4 @@
+import '../../../core/api/endpoints.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,7 +31,19 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
         imageQuality: 88,
       );
 
-      if (file == null) return;
+      if (file == null || !mounted) return;
+      final analyze = !Endpoints.live || await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Suggest garment details?'),
+          content: const Text('Send this image to the OTD recognition service for analysis. Saving a photo to your account is a separate choice.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Enter manually')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Analyze photo')),
+          ],
+        ),
+      ) == true;
+      if (!mounted) return;
 
       setState(() {
         _isProcessing = true;
@@ -41,6 +54,7 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
       final ext = file.path.contains('.') ? file.path.split('.').last : 'jpg';
       final permanentPath = '${appDir.path}/garment_${DateTime.now().millisecondsSinceEpoch}.$ext';
       await File(file.path).copy(permanentPath);
+      if (!mounted) return;
 
       setState(() {
         _pickedImagePath = permanentPath;
@@ -48,7 +62,17 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
 
       // Run Garment Detection Service on permanent path
       final detectionService = ref.read(garmentDetectionServiceProvider);
-      final detected = await detectionService.detectGarment(permanentPath);
+      var detected = manualGarment(permanentPath);
+      if (analyze) {
+        try {
+          detected = await detectionService.detectGarment(permanentPath);
+        } catch (_) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Analysis unavailable. Enter the garment details manually.'),
+          ));
+        }
+      }
 
       if (mounted) {
         setState(() => _isProcessing = false);
@@ -149,7 +173,7 @@ class _AddPieceScreenState extends ConsumerState<AddPieceScreen> {
                                 Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 24),
                                   child: Text(
-                                    'AI will identify category, color, material, and fit automatically.',
+                                    'Review suggested garment details or enter them yourself.',
                                     textAlign: TextAlign.center,
                                     style: OtdTokens.bodySmall(color: colors.textMuted),
                                   ),
