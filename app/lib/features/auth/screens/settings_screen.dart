@@ -238,7 +238,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
             if (!connected)
             OtdButton(
-              text: 'RESET DEMO WARDROBE & LOOKS',
+              text: 'RESET DEMO',
               variant: OtdButtonVariant.outline,
               icon: const Icon(Iconsax.trash, size: 18, color: Colors.redAccent),
               onPressed: () => _confirmClearData(colors),
