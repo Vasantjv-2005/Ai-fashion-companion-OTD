@@ -176,7 +176,7 @@ class ProfileScreen extends ConsumerWidget {
                                 style: OtdTokens.caption(
                                   color: colors.accent,
                                   weight: FontWeight.w700,
-                                ).copyWith(fontSize: 9, letterSpacing: 1.0),
+                                ).copyWith(fontSize: 11, letterSpacing: .4),
                               ),
                             ),
                           ],
@@ -239,7 +239,7 @@ class ProfileScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'ACCOUNT & WARDROBE',
+                      'YOUR ACCOUNT',
                       style: OtdTokens.caption(
                         color: colors.accent,
                         weight: FontWeight.w700,
@@ -265,7 +265,7 @@ class ProfileScreen extends ConsumerWidget {
                           _buildMenuRow(
                             icon: Iconsax.user,
                             title: 'My Profile',
-                            subtitle: 'Calibrate your personal dimensions',
+                            subtitle: 'Edit your measurements',
                             colors: colors,
                             onTap: () => ProfileDnaSheet.show(context),
                           ),
@@ -337,7 +337,7 @@ class ProfileScreen extends ConsumerWidget {
                         children: [
                           _buildMenuRow(
                             icon: Iconsax.chart_2,
-                            title: 'Closet Intelligence',
+                            title: 'Closet insights',
                             subtitle: 'Wear frequency, cost per wear & analytics',
                             colors: colors,
 onTap: () => context.push('/closet-intelligence'),
@@ -345,7 +345,7 @@ onTap: () => context.push('/closet-intelligence'),
                           _buildDivider(colors),
                           _buildMenuRow(
                             icon: Iconsax.radar_2,
-                            title: 'Gap Intelligence',
+                            title: 'Missing pieces',
                             subtitle: 'Missing essentials to unlock new looks',
                             colors: colors,
 onTap: () => context.push('/gap-intelligence'),
@@ -426,8 +426,8 @@ onTap: () => context.push('/community'),
                         children: [
                           _buildMenuRow(
                             icon: Iconsax.clipboard_text,
-                            title: 'Recalibrate Style Onboarding',
-                            subtitle: 'Retake the 3-step style calibration',
+                            title: 'Edit fit and style',
+                            subtitle: 'Review your measurements and preferences',
                             colors: colors,
                             onTap: () => context.push('/onboarding/about'),
                           ),
@@ -442,8 +442,8 @@ onTap: () => context.push('/community'),
                           _buildDivider(colors),
                           _buildMenuRow(
                             icon: Iconsax.message_question,
-                            title: 'Help & Concierge Support',
-                            subtitle: 'FAQ, styling tips & concierge email',
+                            title: 'Help and support',
+                            subtitle: 'Common questions and styling tips',
                             colors: colors,
                             onTap: () => context.push('/help'),
                           ),
@@ -470,97 +470,14 @@ onTap: () => context.push('/community'),
                   ),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: colors.accent.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(Iconsax.logout, size: 20, color: colors.accent),
-                    ),
-                    title: Text(
-                      'Log Out',
-                      style: OtdTokens.label(
-                        color: colors.accent,
-                        weight: FontWeight.w700,
-                      ).copyWith(letterSpacing: 0.5),
-                    ),
-                    subtitle: Text(
-                      'Sign out of your OTD account',
-                      style: OtdTokens.caption(color: colors.textMuted),
-                    ),
-                    trailing: Icon(Icons.chevron_right, size: 18, color: colors.accent),
-                    onTap: () => _confirmLogout(context, ref, colors),
-                  ),
-                ),
-              ),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 48)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTelemetryTile({
-    required String label,
-    required String value,
-    required IconData icon,
-    required OtdColors colors,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: 16, color: colors.accent),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: OtdTokens.caption(color: colors.textMuted, weight: FontWeight.w700).copyWith(fontSize: 8.5),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: OtdTokens.label(color: colors.textPrimary, weight: FontWeight.w700).copyWith(fontSize: 11),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMenuRow({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required OtdColors colors,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-      leading: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: colors.canvas,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: colors.border),
-        ),
-        child: Icon(icon, size: 18, color: colors.accent),
-      ),
+                    leading: Icon(icon, size: 21, color: colors.accent),
       title: Text(
         title,
-        style: OtdTokens.label(color: colors.textPrimary, weight: FontWeight.w600),
+        style: OtdTokens.bodyMedium(color: colors.textPrimary, weight: FontWeight.w600),
       ),
       subtitle: Text(
         subtitle,
-        style: OtdTokens.caption(color: colors.textSecondary).copyWith(fontSize: 10.5),
+        style: OtdTokens.caption(color: colors.textSecondary).copyWith(fontSize: 12),
       ),
       trailing: Icon(Icons.chevron_right, size: 16, color: colors.textMuted),
       onTap: onTap,
