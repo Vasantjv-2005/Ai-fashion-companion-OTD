@@ -47,6 +47,17 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     }
   }
 
+  Future<void> _reportChange(Future<void> operation, String success) async {
+    var message = success;
+    try {
+      await operation;
+    } catch (_) {
+      message = 'Could not confirm the change. Pull down to refresh and try again.';
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   void _showItemDetail(BuildContext context, WardrobeItem item) {
     final colors = OtdColors.of(context);
 
@@ -135,12 +146,12 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                         ),
                                         onPressed: () {
-                                          ref.read(wardrobeProvider.notifier).deleteItem(currentItem.id);
+                                          _reportChange(
+                                            ref.read(wardrobeProvider.notifier).deleteItem(currentItem.id),
+                                            'Removed ${currentItem.name} from wardrobe.',
+                                          );
                                           Navigator.pop(ctx);
                                           Navigator.pop(bottomSheetCtx);
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(content: Text('Removed ${currentItem.name} from wardrobe.')),
-                                          );
                                         },
                                         child: const Text('Delete'),
                                       ),
@@ -394,12 +405,12 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                       purchasePrice: item.purchasePrice,
                       addedDate: item.addedDate,
                     );
-                    ref.read(wardrobeProvider.notifier).updateItem(updated);
-                    Navigator.pop(ctx);
-                    Navigator.pop(context); // Close bottom sheet to refresh cleanly
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Updated ${updated.name}')),
+                    _reportChange(
+                      ref.read(wardrobeProvider.notifier).updateItem(updated),
+                      'Updated ${updated.name}',
                     );
+                    Navigator.pop(ctx);
+                    Navigator.pop(context);
                   },
                   child: Text('Save', style: OtdTokens.label(color: colors.accent)),
                 ),
@@ -428,8 +439,10 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         child: const Icon(Icons.add, size: 28),
       ),
       body: SafeArea(
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
+        child: RefreshIndicator(
+          onRefresh: () => ref.read(wardrobeProvider.notifier).loadItems(),
+          child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             // Top App Bar: Title, Count, View Mode Switch, Search Icon
             SliverToBoxAdapter(
@@ -603,7 +616,11 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
               ),
               error: (err, _) => SliverFillRemaining(
                 child: Center(
-                  child: Text('Error: $err', style: const TextStyle(color: Colors.red)),
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Unable to load wardrobe. Retry'),
+                    onPressed: () => ref.read(wardrobeProvider.notifier).loadItems(),
+                  ),
                 ),
               ),
               data: (allItems) {
@@ -689,6 +706,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
               },
             ),
           ],
+          ),
         ),
       ),
     );
