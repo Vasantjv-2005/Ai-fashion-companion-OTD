@@ -44,10 +44,10 @@ function Probe() {
     addClosetItem({name:'Black tee', color:'black', category:'tops', subType:'tee',
       brand:'Sample', fit:'Regular', formality:1, icon:'T', imageUrl:canvas.toDataURL('image/jpeg')});
   }
-  if (studio) return <BrowserRouter>
+  if (studio) return <>
     <button data-testid="exit" onClick={() => setStudio(false)}>Exit test studio</button>
     <AppStudio activeTab="closet" onOpenAddPiece={() => {}} onOpenProfile={() => {}} />
-  </BrowserRouter>;
+  </>;
   return <>
     <button onClick={() => setPanel('intro')}>Test onboarding</button>
     <button onClick={() => setPanel('profile')}>Test profile</button>
@@ -63,7 +63,7 @@ function Probe() {
     <SettingsModal isOpen={open} onClose={() => setOpen(false)} /></>;
 }
 createRoot(document.getElementById('root')).render(
-  <ThemeProvider><AuthProvider><ClosetProvider><Probe /></ClosetProvider></AuthProvider></ThemeProvider>);
+  <ThemeProvider><AuthProvider><ClosetProvider><BrowserRouter><Probe /></BrowserRouter></ClosetProvider></AuthProvider></ThemeProvider>);
 ''')
 
 def check_profile(page):
@@ -130,7 +130,7 @@ try:
         browser = pw.chromium.launch(channel='chrome')
         for step, action in enumerate(['Register', 'Login', 'Login', 'Login']):
             page = browser.new_page()
-            page.on('pageerror', lambda error: print('Browser error', error.name))
+            page.on('pageerror', lambda error: print('Browser error', error.name, error.message[:180]))
             page.goto('http://127.0.0.1:5173/wardrobe-check.html')
             page.get_by_role('button', name=action, exact=True).click(timeout=15000)
             if action == 'Register':
