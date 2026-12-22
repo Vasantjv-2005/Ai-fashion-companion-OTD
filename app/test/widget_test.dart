@@ -16,10 +16,13 @@ import 'package:fashion_companion_app/features/auth/screens/settings_screen.dart
 import 'package:fashion_companion_app/core/theme/app_theme.dart';
 
 class _ClosetFixture extends MockWardrobeRepository {
+  final String dressName;
+  _ClosetFixture({this.dressName = 'Silk dress'});
+
   @override
   Future<List<WardrobeItem>> getWardrobeItems() async => [
     WardrobeItem(
-      id: 'dress', name: 'Silk dress', category: GarmentCategory.onePiece,
+      id: 'dress', name: dressName, category: GarmentCategory.onePiece,
       brand: 'Atelier', color: 'Ivory', imageUrl: '', purchasePrice: 0,
       addedDate: DateTime(2026),
     ),
@@ -51,8 +54,10 @@ void main() {
           tester.view.devicePixelRatio = 2;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
+          const piece = 'Sea Island Cotton Button-Down Shirt Dress with Pleated Skirt';
+          var planned = false;
           await tester.pumpWidget(ProviderScope(
-            overrides: [wardrobeRepositoryProvider.overrideWithValue(_ClosetFixture())],
+            overrides: [wardrobeRepositoryProvider.overrideWithValue(_ClosetFixture(dressName: piece))],
             child: MaterialApp(
               theme: dark ? AppTheme.luxuryDarkTheme : AppTheme.luxuryLightTheme,
               home: MediaQuery(
@@ -60,7 +65,7 @@ void main() {
                 child: Scaffold(
                   body: const DailyOtdScreen(),
                   bottomNavigationBar: OtdBottomNav(currentIndex: 0,
-                    onTabSelected: (_) {}, onCreatePressed: () {}),
+                    onTabSelected: (_) {}, onCreatePressed: () => planned = true),
                 ),
               ),
             ),
@@ -75,12 +80,18 @@ void main() {
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
           }
+          final planner = find.byTooltip('Plan an outfit');
+          final bounds = tester.getRect(find.byType(OtdBottomNav));
+          expect(bounds.contains(tester.getTopLeft(planner)), isTrue);
+          await tester.tap(planner);
+          expect(planned, isTrue);
           await press('More shortcuts');
           expect(find.text('Closet gaps'), findsOneWidget);
           await press('Choose your own details');
           await press('Date night');
           expect(find.text('Today’s look'), findsOneWidget);
-          expect(find.text('Silk dress'), findsOneWidget);
+          expect(find.text(piece), findsOneWidget);
+          expect(tester.widget<Text>(find.text(piece)).maxLines, isNull);
           await press('Why this works');
           await press('Save look');
           expect(find.text('Remove from saved'), findsOneWidget);
