@@ -2,7 +2,17 @@ name: OTD recognition and account integration
 on:
   push:
     branches: [Balaji-phase1]
-    paths: ['web/wardrobe_browser_check.py', 'AI-FASHION-OTD/src/**', 'app/test/connected_wardrobe_test.dart', 'AI-FASHION-OTD/ai-service/**', '.github/workflows/fashionclip.yml']
+    paths:
+      - 'web/wardrobe_browser_check.py'
+      - 'web/src/components/OnboardingModal.tsx'
+      - 'web/src/components/UserProfileModal.tsx'
+      - 'web/src/components/AppStudio.tsx'
+      - 'web/src/components/ui/SettingsModal.tsx'
+      - 'web/src/context/ClosetContext.tsx'
+      - 'AI-FASHION-OTD/src/**'
+      - 'app/test/connected_wardrobe_test.dart'
+      - 'AI-FASHION-OTD/ai-service/**'
+      - '.github/workflows/fashionclip.yml'
 permissions:
   contents: read
 jobs:
