@@ -1,3 +1,29 @@
+import 'package:fashion_companion_app/features/auth/screens/splash_screen.dart';
+import 'package:fashion_companion_app/features/auth/screens/intro_screen.dart';
+import 'package:fashion_companion_app/features/auth/screens/login_screen.dart';
+import 'package:fashion_companion_app/features/auth/screens/signup_screen.dart';
+import 'package:fashion_companion_app/features/auth/screens/onboarding_style_screen.dart';
+import 'package:fashion_companion_app/features/auth/screens/onboarding_goals_screen.dart';
+import 'package:fashion_companion_app/features/auth/screens/profile_screen.dart';
+import 'package:fashion_companion_app/features/outfits/screens/plan_your_look_screen.dart';
+import 'package:fashion_companion_app/features/outfits/screens/ai_loading_screen.dart';
+import 'package:fashion_companion_app/features/outfits/screens/outfit_result_screen.dart';
+import 'package:fashion_companion_app/features/outfits/screens/why_this_look_screen.dart';
+import 'package:fashion_companion_app/features/outfits/screens/saved_looks_screen.dart';
+import 'package:fashion_companion_app/features/wardrobe/screens/add_piece_screen.dart';
+import 'package:fashion_companion_app/features/wardrobe/screens/item_detected_screen.dart';
+import 'package:fashion_companion_app/features/auth/screens/avatar_screen.dart';
+import 'package:fashion_companion_app/features/try_on/screens/try_on_screen.dart';
+import 'package:fashion_companion_app/features/analytics/screens/closet_intelligence_screen.dart';
+import 'package:fashion_companion_app/features/outfits/screens/gap_intelligence_screen.dart';
+import 'package:fashion_companion_app/features/outfits/screens/outfit_calendar_screen.dart';
+import 'package:fashion_companion_app/features/outfits/screens/outfit_ideas_screen.dart';
+import 'package:fashion_companion_app/features/outfits/screens/destinations_screen.dart';
+import 'package:fashion_companion_app/features/social/screens/community_feed_screen.dart';
+import 'package:fashion_companion_app/features/outfits/screens/notifications_screen.dart';
+import 'package:fashion_companion_app/features/auth/screens/privacy_screen.dart';
+import 'package:fashion_companion_app/features/auth/screens/help_support_screen.dart';
+import 'package:fashion_companion_app/features/wardrobe/garment_detection_service.dart';
 import 'package:fashion_companion_app/features/outfits/screens/daily_otd_screen.dart';
 import 'package:fashion_companion_app/shared/widgets/otd_bottom_nav.dart';
 import 'package:fashion_companion_app/features/outfits/stylist_repository.dart';
@@ -45,6 +71,78 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
+
+  const pages = <String, Widget>{
+    'splash': SplashScreen(),
+    'intro': IntroScreen(),
+    'login': LoginScreen(),
+    'signup': SignupScreen(),
+    'onboarding_about': OnboardingAboutScreen(),
+    'onboarding_style': OnboardingStyleScreen(),
+    'onboarding_goals': OnboardingGoalsScreen(),
+    'daily_otd': DailyOtdScreen(),
+    'wardrobe': WardrobeScreen(),
+    'interactive_stylist': InteractiveStylistStudioScreen(),
+    'profile': ProfileScreen(),
+    'plan_your_look': PlanYourLookScreen(),
+    'ai_loading': AiLoadingScreen(),
+    'outfit_result': OutfitResultScreen(),
+    'why_this_look': WhyThisLookScreen(),
+    'saved_looks': SavedLooksScreen(),
+    'add_piece': AddPieceScreen(),
+    'item_detected': ItemDetectedScreen(detected: DetectedGarment(
+      category: GarmentCategory.tops, colour: 'Navy', type: 'Oxford shirt', sleeve: 'Long',
+      material: 'Cotton', fit: 'Relaxed', formality: 3, confidence: .95, imagePath: '',
+    )),
+    'avatar': AvatarScreen(),
+    'try_on': VirtualTryOnScreen(),
+    'closet_intelligence': ClosetIntelligenceScreen(),
+    'gap_intelligence': GapIntelligenceScreen(),
+    'outfit_calendar': OutfitCalendarScreen(),
+    'outfit_ideas': OutfitIdeasScreen(),
+    'destinations': DestinationsScreen(),
+    'community_feed': CommunityFeedScreen(),
+    'notifications': NotificationsScreen(),
+    'settings': SettingsScreen(),
+    'privacy': PrivacyScreen(),
+    'help_support': HelpSupportScreen(),
+  };
+  for (final entry in pages.entries) {
+    for (final dark in [false, true]) {
+      testWidgets('Layout ${entry.key} dark=$dark', (tester) async {
+        final size = dark ? const Size(360, 800) : const Size(320, 640);
+        tester.view.physicalSize = size * 2;
+        tester.view.devicePixelRatio = 2;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final fixture = _ClosetFixture();
+        final container = ProviderContainer(overrides: [wardrobeRepositoryProvider.overrideWithValue(fixture)]);
+        addTearDown(container.dispose);
+        if (['outfit_result', 'saved_looks', 'why_this_look'].contains(entry.key)) {
+          final look = OutfitRecommendation(
+            id: 'test', title: 'A long evening by the water', description: 'An evening outfit',
+            occasion: FashionOccasion.casual, vibe: FashionVibe.minimalist,
+            items: await fixture.getWardrobeItems(), venue: 'The Rooftop Restaurant and Terrace',
+            aiMatchScore: .92, weatherFitReason: 'Mild', venueRationale: 'Outdoor seating',
+            paletteRationale: 'Blue and ivory', weatherRationale: 'Light layers',
+          );
+          container.read(curatedOutfitProvider.notifier).setOutfit(look);
+          container.read(savedLooksProvider.notifier).toggleSave(look);
+        }
+        await tester.pumpWidget(UncontrolledProviderScope(container: container,
+          child: MaterialApp(theme: dark ? AppTheme.luxuryDarkTheme : AppTheme.luxuryLightTheme,
+            home: MediaQuery(data: MediaQueryData(size: size, textScaler: TextScaler.linear(dark ? 1.3 : 1)),
+              child: entry.value))));
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pump();
+        expect(find.byType(entry.value.runtimeType), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 2));
+      });
+    }
+  }
 
   for (final width in [320.0, 360.0, 411.0]) {
     for (final dark in [false, true]) {
