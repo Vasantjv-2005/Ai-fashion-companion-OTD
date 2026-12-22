@@ -87,7 +87,13 @@ class _OnboardingAboutScreenState extends ConsumerState<OnboardingAboutScreen> {
                 currentStep: 1,
                 totalSteps: 3,
                 stepLabel: 'ABOUT YOU • 1/3',
-                onBack: () => context.go('/login'),
+                onBack: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/profile');
+                  }
+                },
               ),
             ),
 
@@ -223,17 +229,8 @@ class _OnboardingAboutScreenState extends ConsumerState<OnboardingAboutScreen> {
                       style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 0.15),
                     ),
                     const SizedBox(height: 12),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: MediaQuery.sizeOf(context).width < 350 ||
-                            MediaQuery.textScalerOf(context).scale(14) > 18 ? 1 : 2,
-                        mainAxisExtent: 88 + MediaQuery.textScalerOf(context).scale(78),
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                      ),
-                      itemCount: _bodyShapes.length,
+                    ChoiceLayout(
+                itemCount: _bodyShapes.length,
                       itemBuilder: (context, index) {
                         final item = _bodyShapes[index];
                         final title = item['title'] as String;
