@@ -86,9 +86,8 @@ class ClosetIntelligenceScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
+                            Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center, children: [
                                 Text(
                                   'In rotation',
                                   style: OtdTokens.caption(
@@ -141,9 +140,8 @@ class ClosetIntelligenceScreen extends ConsumerWidget {
                       const SizedBox(height: 24),
 
                       // 4. Detected Gaps Section Header with "View All"
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
+                      Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center, children: [
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -207,9 +205,8 @@ onTap: () => context.push('/gap-intelligence'),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
+                                Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center, children: [
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
@@ -275,9 +272,8 @@ onTap: () => context.push('/gap-intelligence'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
+          Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(
                 title,
                 style: OtdTokens.caption(color: colors.textMuted, weight: FontWeight.w700).copyWith(fontSize: 8.5),
