@@ -1,7 +1,6 @@
 import '../../core/api/endpoints.dart';
 import '../auth/auth_state_provider.dart';
 import 'dart:convert';
-import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../shared/models/fashion_models.dart';
@@ -183,7 +182,7 @@ class CuratedOutfitNotifier
   final Ref _ref;
 
   // Track previous combinations to ensure "Try Another Look" generates fresh variety
-  final Set<String> _previousItemKeys = {};
+  int _variation = 0;
 
   CuratedOutfitNotifier(this._wardrobeRepo, this._userProfile, this._ref)
       : super(const AsyncValue.data(null));
@@ -203,9 +202,9 @@ class CuratedOutfitNotifier
     try {
       final wardrobe = await _wardrobeRepo.getWardrobeItems();
 
-      if (wardrobe.length < 2) {
+      if (wardrobe.length < 2 && !wardrobe.any((i) => i.category == GarmentCategory.onePiece)) {
         throw Exception(
-          'Your closet needs at least 2 pieces to curate an outfit. Please add pieces to your closet.',
+          'Add a one-piece or at least 2 pieces (a top and bottom) to create a look.',
         );
       }
 
@@ -224,76 +223,50 @@ class CuratedOutfitNotifier
       final footwear = wardrobe.where((i) => i.category == GarmentCategory.footwear).toList();
       final accessories = wardrobe.where((i) => i.category == GarmentCategory.accessories).toList();
 
-      // Score and rank candidates
-      List<WardrobeItem> rankedTops = _rankItems(tops, targetFormality, temp, _userProfile.palettePreferences);
-      List<WardrobeItem> rankedBottoms = _rankItems(bottoms, targetFormality, temp, _userProfile.palettePreferences);
-      List<WardrobeItem> rankedFootwear = _rankItems(footwear, targetFormality, temp, _userProfile.palettePreferences);
-      List<WardrobeItem> rankedOuterwear = _rankItems(outerwears, targetFormality, temp, _userProfile.palettePreferences);
-
-      // Handle "Try Another Look" offset
-      if (tryAnother && rankedTops.length > 1) {
-        rankedTops = [...rankedTops.sublist(1), rankedTops.first];
+      final dresses = wardrobe.where((i) => i.category == GarmentCategory.onePiece).toList();
+      final separates = tops.isNotEmpty && bottoms.isNotEmpty;
+      if (!separates && dresses.isEmpty) {
+        throw Exception('Add a top and bottom or a one-piece to start a look.');
       }
-      if (tryAnother && rankedBottoms.length > 1) {
-        rankedBottoms = [...rankedBottoms.sublist(1), rankedBottoms.first];
+      _variation = tryAnother ? _variation + 1 : 0;
+      final useDress = dresses.isNotEmpty && (!separates || _variation.isOdd);
+      // Walk through ranked combinations without constructing the entire product.
+      var offset = dresses.isNotEmpty && separates ? _variation ~/ 2 : _variation;
+      WardrobeItem choose(List<WardrobeItem> options) {
+        final ranked = _rankItems(options, targetFormality, temp, _userProfile.palettePreferences);
+        final item = ranked[offset % ranked.length];
+        offset ~/= ranked.length;
+        return item;
       }
-      if (tryAnother && rankedFootwear.length > 1) {
-        rankedFootwear = [...rankedFootwear.sublist(1), rankedFootwear.first];
-      }
-
-      // Select top items
-      final top = rankedTops.isNotEmpty ? rankedTops.first : wardrobe.first;
-      final bottom = rankedBottoms.isNotEmpty
-          ? rankedBottoms.first
-          : wardrobe.firstWhere((i) => i.id != top.id, orElse: () => wardrobe.first);
-
-      final shoe = rankedFootwear.isNotEmpty
-          ? rankedFootwear.first
-          : wardrobe.firstWhere((i) => i.id != top.id && i.id != bottom.id, orElse: () => wardrobe.first);
-
-      final selectedItems = <WardrobeItem>[top, bottom, shoe];
-
-      // Outerwear selection based on weather and formality
-      if ((isCool || targetFormality >= 4) && rankedOuterwear.isNotEmpty) {
-        selectedItems.insert(2, rankedOuterwear.first);
-      }
-
-      // Accessory selection
-      if (accessories.isNotEmpty) {
-        selectedItems.add(accessories.first);
-      }
-
-      // Record key to differentiate subsequent generations
-      final key = selectedItems.map((i) => i.id).join('_');
-      _previousItemKeys.add(key);
+      final selectedItems = [
+        if (useDress) choose(dresses) else ...[choose(tops), choose(bottoms)],
+        if ((isCool || targetFormality >= 4) && outerwears.isNotEmpty) choose(outerwears),
+        if (footwear.isNotEmpty) choose(footwear),
+        if (accessories.isNotEmpty) choose(accessories),
+      ];
 
       // Map enums
       final fashionOccasion = _mapOccasionToEnum(occasion);
       final fashionVibe = _mapVibeToEnum(vibe);
 
-      // Match score (0.92 to 0.99)
-      final randomBonus = (Random().nextDouble() * 0.05);
-      final aiMatchScore = double.parse((0.94 + randomBonus).toStringAsFixed(2)).clamp(0.90, 0.99);
-
+      final aiMatchScore = _formalityMatch(selectedItems, targetFormality);
       final title = _generateEditorialTitle(vibe, occasion, venue);
 
       final curated = OutfitRecommendation(
         id: 'otd_${DateTime.now().millisecondsSinceEpoch}',
         title: title,
-        description: 'Contextually tailored for $occasion at $venue with your digital closet synergy.',
+        description: 'A $vibe look for $occasion at $venue.',
         venue: venue,
         items: selectedItems,
         occasion: fashionOccasion,
         vibe: fashionVibe,
         aiMatchScore: aiMatchScore,
-        weatherFitReason: 'Calibrated for $weather ($temp°C). Balanced thermal layering using breathable natural fibers.',
-        venueRationale: 'Curated for $venue. The ${top.name} paired with ${bottom.name} strikes an elegant, effortless harmony matching the ambient dress code.',
+        weatherFitReason: 'Planned for $weather.',
+        venueRationale: 'For $venue, start with ${selectedItems.first.name}.',
         weatherRationale: isCool
-            ? 'Layered thermal comfort for cooler temperatures ($temp°C) with structured warmth.'
-            : isHot
-                ? 'Breathable fabric composition optimized for warm climate ($temp°C).'
-                : 'Versatile mid-temperature silhouette allowing comfortable indoor-outdoor transitions.',
-        paletteRationale: 'The balance of ${top.color} and ${bottom.color} aligns with your ${_userProfile.palettePreferences.first} style preference.',
+            ? (outerwears.isEmpty ? 'Consider an extra layer for cooler weather.' : 'Includes a layer for cooler weather.')
+            : isHot ? 'Choose breathable fabrics for the heat.' : 'Adjust layers as the temperature changes.',
+        paletteRationale: 'Colors in this look include ${selectedItems.map((i) => i.color).toSet().join(', ')}.',
         isWornToday: false,
         isBookmarked: false,
       );
@@ -340,25 +313,28 @@ class CuratedOutfitNotifier
     try {
       final wardrobe = await _wardrobeRepo.getWardrobeItems();
       final lower = instruction.toLowerCase();
-      List<WardrobeItem> updatedItems = List.from(current.items);
+      final updatedItems = List<WardrobeItem>.of(current.items);
       String newVenueRationale = current.venueRationale;
 
       if (lower.contains('casual') || lower.contains('relax') || lower.contains('sneaker')) {
-        final sneakers = wardrobe.firstWhere(
-          (i) => i.subType.toLowerCase().contains('sneaker') || i.category == GarmentCategory.footwear,
-          orElse: () => updatedItems.firstWhere((p) => p.category == GarmentCategory.footwear),
-        );
-        updatedItems = updatedItems.map((p) => p.category == GarmentCategory.footwear ? sneakers : p).toList();
-        newVenueRationale = 'Modified with ${sneakers.name} for an approachable, relaxed luxury mood.';
-      } else if (lower.contains('formal') || lower.contains('sharp') || lower.contains('blazer')) {
-        final blazer = wardrobe.firstWhere(
-          (i) => i.category == GarmentCategory.outerwear,
-          orElse: () => wardrobe.first,
-        );
-        if (!updatedItems.any((i) => i.id == blazer.id)) {
-          updatedItems.insert(1, blazer);
+        final sneakers = wardrobe.where((i) => i.category == GarmentCategory.footwear &&
+            (i.subType.toLowerCase().contains('sneaker') || i.formality <= 2)).firstOrNull;
+        if (sneakers == null) {
+          state = AsyncValue.data(current.copyWith(venueRationale: 'No casual shoes found. Your look is unchanged.'));
+          return;
         }
-        newVenueRationale = 'Elevated formality with ${blazer.name} for sharp, commanding architecture.';
+        updatedItems.removeWhere((p) => p.category == GarmentCategory.footwear);
+        updatedItems.add(sneakers);
+        newVenueRationale = 'Try ${sneakers.name} for a more casual look.';
+      } else if (lower.contains('formal') || lower.contains('sharp') || lower.contains('blazer')) {
+        final blazer = wardrobe.where((i) => i.category == GarmentCategory.outerwear && i.formality >= 3).firstOrNull;
+        if (blazer == null) {
+          state = AsyncValue.data(current.copyWith(venueRationale: 'No smart jacket found. Your look is unchanged.'));
+          return;
+        }
+        updatedItems.removeWhere((i) => i.category == GarmentCategory.outerwear);
+        updatedItems.add(blazer);
+        newVenueRationale = 'Layer with ${blazer.name}.';
       } else {
         newVenueRationale = 'Customized based on instruction: "$instruction". Balanced with your digital closet synergy.';
       }
@@ -366,13 +342,19 @@ class CuratedOutfitNotifier
       final modified = current.copyWith(
         items: updatedItems,
         venueRationale: newVenueRationale,
-        aiMatchScore: (current.aiMatchScore + 0.01).clamp(0.90, 0.99),
+        aiMatchScore: _formalityMatch(updatedItems, _getTargetFormality(current.occasion.name)),
       );
 
       state = AsyncValue.data(modified);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
     }
+  }
+
+  double _formalityMatch(List<WardrobeItem> items, int target) {
+    if (items.isEmpty) return 0;
+    final distance = items.fold<int>(0, (sum, item) => sum + (target - item.formality).abs());
+    return (1 - distance / (4 * items.length)).clamp(0.0, 1.0).toDouble();
   }
 
   int _getTargetFormality(String occasion) {
