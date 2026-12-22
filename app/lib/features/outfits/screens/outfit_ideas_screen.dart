@@ -31,7 +31,7 @@ class OutfitIdeasScreen extends ConsumerWidget {
 
   static const List<EditorialLookIdea> ideas = [
     EditorialLookIdea(
-      title: 'The Milanese Tailored Linen',
+      title: 'Linen in Milan',
       tag: 'Summer Sartorial',
       img: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80',
       desc: 'Breathable oatmeal linen trousers paired with open camp collar shirt and hand-finished Belgian loafers.',
@@ -39,7 +39,7 @@ class OutfitIdeasScreen extends ConsumerWidget {
       vibe: 'Confident',
     ),
     EditorialLookIdea(
-      title: 'The Parisian Monochrome',
+      title: 'Paris in monochrome',
       tag: 'Minimalist Date',
       img: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=800&q=80',
       desc: 'All-black high-neck cashmere sweater with sharp wool trousers and understated Chelsea boots.',
@@ -47,7 +47,7 @@ class OutfitIdeasScreen extends ConsumerWidget {
       vibe: 'Mysterious',
     ),
     EditorialLookIdea(
-      title: 'The Riviera Seaside Resort',
+      title: 'On the Riviera',
       tag: 'Effortless Vacation',
       img: 'https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?auto=format&fit=crop&w=800&q=80',
       desc: 'Crisp sand linen overshirt with white Gurkha shorts, tortoise sunglasses, and clean canvas low-tops.',
@@ -66,25 +66,11 @@ class OutfitIdeasScreen extends ConsumerWidget {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'EDITORIAL LOOKBOOK',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Outfit Ideas',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Outfit ideas', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: ListView.separated(
@@ -101,7 +87,7 @@ class OutfitIdeasScreen extends ConsumerWidget {
             return Container(
               decoration: BoxDecoration(
                 color: colors.card,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: colors.border),
                 boxShadow: OtdTokens.softShadow(isDark: colors.isDark, blur: 14, offsetY: 4),
               ),
@@ -112,10 +98,9 @@ class OutfitIdeasScreen extends ConsumerWidget {
                   // Full-width luxury photo
                   Stack(
                     children: [
-                      SizedBox(
-                        height: 210,
-                        width: double.infinity,
-                        child: LuxuryImage(
+                      AspectRatio(
+                      aspectRatio: 1.24,
+                      child: LuxuryImage(
                           imageUrl: idea.img,
                           fit: BoxFit.cover,
                         ),
@@ -133,7 +118,7 @@ class OutfitIdeasScreen extends ConsumerWidget {
                           child: Text(
                             idea.tag.toUpperCase(),
                             style: const TextStyle(
-                              fontSize: 9.5,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                               color: AppTheme.gold,
                               letterSpacing: 1.0,
@@ -152,7 +137,7 @@ class OutfitIdeasScreen extends ConsumerWidget {
                       children: [
                         Text(
                           idea.title,
-                          style: OtdTokens.headingMedium(color: colors.textPrimary, weight: FontWeight.w700).copyWith(fontSize: 20),
+                          style: OtdTokens.headingMedium(color: colors.textPrimary, weight: FontWeight.w700).copyWith(fontSize: 24),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -161,13 +146,12 @@ class OutfitIdeasScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 16),
                         OtdButton(
-                          text: 'RECREATE WITH MY CLOSET',
-                          icon: const Icon(Iconsax.magic_star, size: 18, color: Colors.white),
+                          text: 'Use my closet',
+                          icon: Icon(Iconsax.magic_star, size: 18, color: colors.primaryButtonText),
                           isFullWidth: true,
                           onPressed: () {
                             ref.read(planLookProvider.notifier).setOccasion(idea.occasion);
                             ref.read(planLookProvider.notifier).setMood(idea.vibe);
-                            Navigator.pop(context);
                             context.push('/plan');
                           },
                         ),
