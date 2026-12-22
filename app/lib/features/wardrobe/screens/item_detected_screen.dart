@@ -325,28 +325,15 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: OtdTokens.bodyMedium(color: colors.textMuted),
-            ),
-            Row(
-              children: [
-                Text(
-                  value,
-                  style: OtdTokens.bodyMedium(
-                    color: colors.textPrimary,
-                    weight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(Icons.edit_outlined, size: 14, color: colors.accent),
-              ],
-            ),
-          ],
-        ),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: OtdTokens.bodySmall(color: colors.textMuted)),
+            const SizedBox(height: 3),
+            Text(value, style: OtdTokens.bodyMedium(color: colors.textPrimary, weight: FontWeight.w600)),
+          ])),
+          const SizedBox(width: 12),
+          Icon(Icons.edit_outlined, size: 18, color: colors.accent),
+        ]),
       ),
     );
   }
