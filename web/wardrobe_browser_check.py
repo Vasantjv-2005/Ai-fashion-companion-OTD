@@ -1,10 +1,16 @@
 """Run only with the disposable OTD API and Vite proxy in CI."""
+import os
 from pathlib import Path
+
+if os.getenv('OTD_ISOLATED_TEST') != '1':
+    raise SystemExit('Use the disposable integration workflow.')
 from playwright.sync_api import sync_playwright, expect
 
 # Mount the actual providers and settings dialog. Keep test controls out of dist/.
 fixture = Path('wardrobe-check.html')
 client = Path('wardrobe-check.jsx')
+if fixture.exists() or client.exists():
+    raise FileExistsError('Temporary test files already exist')
 fixture.write_text('<div id="root"></div><script type="module" src="/wardrobe-check.jsx"></script>')
 client.write_text('''
 import React from 'react';
@@ -15,6 +21,7 @@ import { useAuth } from './src/hooks/useAuth';
 import { useCloset } from './src/context/ClosetContext';
 import { SettingsModal } from './src/components/ui/SettingsModal';
 function Probe() {
+  const [open, setOpen] = React.useState(false);
   const auth = useAuth();
   const {closet, addClosetItem} = useCloset();
   if (auth.isInitializing) return null;
@@ -33,7 +40,8 @@ function Probe() {
   return <><button onClick={add}>Add sample</button>
     <span data-testid="count">{closet.length}</span>
     {closet.map(i => <img alt={i.name} key={i.id} src={i.imageUrl} />)}
-    <SettingsModal isOpen onClose={() => {}} /></>;
+    <button onClick={() => setOpen(true)}>Open settings</button>
+    <SettingsModal isOpen={open} onClose={() => setOpen(false)} /></>;
 }
 createRoot(document.getElementById('root')).render(
   <ThemeProvider><AuthProvider><ClosetProvider><Probe /></ClosetProvider></AuthProvider></ThemeProvider>);
@@ -47,12 +55,14 @@ try:
             page.on('pageerror', lambda error: print('Browser error', error.name))
             page.goto('http://127.0.0.1:5173/wardrobe-check.html')
             page.get_by_role('button', name=action, exact=True).click(timeout=15000)
+            if action == 'Register':
+                page.get_by_role('button', name='Add sample').click(timeout=12000)
+            page.get_by_role('button', name='Open settings').click(timeout=12000)
             sync = page.get_by_role('button', name='Sync new items')
             expect(sync).to_be_visible(timeout=12000)
             consent = page.get_by_role('checkbox', name='Include local photos')
             expect(consent).not_to_be_checked()
             if action == 'Register':
-                page.get_by_role('button', name='Add sample').press('Enter')
                 expect(page.get_by_test_id('count')).to_have_text('1')
                 sync.click()
                 expect(page.get_by_text('1 items uploaded · 1 in account')).to_be_visible()
