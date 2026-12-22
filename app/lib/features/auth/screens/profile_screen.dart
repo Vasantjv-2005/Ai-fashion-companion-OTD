@@ -68,16 +68,12 @@ class ProfileScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'STYLE PROFILE & DNA',
-                      style: OtdTokens.caption(
-                        color: colors.accent,
-                        weight: FontWeight.w700,
-                      ).copyWith(letterSpacing: 2.0),
-                    ),
+                    Expanded(child: Text('Your profile',
+                      style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700))),
                     Row(
                       children: [
                         IconButton(
+                          tooltip: 'Switch theme',
                           icon: Icon(
                             isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
                             size: 20,
@@ -86,6 +82,7 @@ class ProfileScreen extends ConsumerWidget {
                           onPressed: () => ref.read(themeModeProvider.notifier).toggleTheme(),
                         ),
                         IconButton(
+                          tooltip: 'Settings',
                           icon: const Icon(Iconsax.setting_2, size: 20),
                           color: colors.textPrimary,
                           onPressed: () => context.push('/settings'),
@@ -157,8 +154,6 @@ class ProfileScreen extends ConsumerWidget {
                                     style: OtdTokens.headingMedium(color: colors.textPrimary, weight: FontWeight.w700),
                                   ),
                                 ),
-                                const SizedBox(width: 6),
-                                Icon(Icons.verified, size: 16, color: colors.accent),
                               ],
                             ),
                             const SizedBox(height: 2),
@@ -176,8 +171,8 @@ class ProfileScreen extends ConsumerWidget {
                               ),
                               child: Text(
                                 userProfile.stylePersonas.isNotEmpty
-                                    ? 'STYLE: ${userProfile.stylePersonas.first.toUpperCase()} LUXE'
-                                    : 'STYLE: MINIMAL LUXE',
+                                    ? userProfile.stylePersonas.first.toUpperCase()
+                                    : 'CHOOSE YOUR STYLE',
                                 style: OtdTokens.caption(
                                   color: colors.accent,
                                   weight: FontWeight.w700,
@@ -532,7 +527,7 @@ onTap: () => context.push('/community'),
           const SizedBox(height: 2),
           Text(
             value,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: OtdTokens.label(color: colors.textPrimary, weight: FontWeight.w700).copyWith(fontSize: 11),
           ),
