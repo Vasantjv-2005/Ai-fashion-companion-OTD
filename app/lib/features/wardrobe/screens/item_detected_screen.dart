@@ -145,7 +145,7 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () => context.pop(),
         ),
         title: Text(
@@ -170,7 +170,7 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
                     width: double.infinity,
                     height: 240,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: colors.border),
                     ),
                     child: LuxuryImage(
@@ -187,7 +187,7 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.75),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: OtdTokens.gold, width: 1),
                       ),
                       child: Row(
@@ -212,23 +212,13 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
 
               const SizedBox(height: 24),
 
-              // Section Title & Hint
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'GARMENT ATTRIBUTES',
-                    style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.2),
-                  ),
-                  Text(
-                    'Tap row to edit',
-                    style: OtdTokens.bodySmall(color: colors.textMuted),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-
-              // Attribute Table
+              Wrap(spacing: 14, runSpacing: 6, alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text('Details', style: OtdTokens.headingSmall(color: colors.textPrimary)),
+                    Text('Tap a row to edit', style: OtdTokens.bodySmall(color: colors.textMuted)),
+                  ]),
+                  const SizedBox(height: 12),
+                  // Attribute Table
               OtdCard(
                 padding: EdgeInsets.zero,
                 borderRadius: 18,
