@@ -1,3 +1,4 @@
+import 'package:fashion_companion_app/features/outfits/account_sync.dart';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +46,21 @@ void main() {
     });
     final all = await wardrobe.getWardrobeItems();
     expect(all.map((i) => i.name), unorderedEquals(['New shirt', 'Sample boots']));
+    final sync = AccountSync(auth, session.user.id);
+    await sync.upload('First name', ['Blue']);
+    await sync.upload('Updated name', ['Green']);
+    final profile = await second.get('/profile', options: headers);
+    expect(profile.data['data']['displayName'], 'Updated name');
+    expect(profile.data['data']['preferredColors'], ['Green']);
+    final look = OutfitRecommendation(id: 'sample', title: 'Weekend test',
+      description: '', items: all, occasion: FashionOccasion.casual,
+      vibe: FashionVibe.minimalist, aiMatchScore: 0, weatherFitReason: '');
+    expect((await sync.merge(all, [look])).sent, 1);
+    expect((await sync.merge(all, [look])).sent, 0);
+    expect((await sync.merge([], [])).skipped, 1);
+    final imported = (await sync.merge(all, [])).incoming.single;
+    expect(imported.title, look.title);
+    expect(imported.items.map((i) => i.id), unorderedEquals(all.map((i) => i.id)));
     await wardrobe.deleteWardrobeItem(row['id']);
     expect((await wardrobe.getWardrobeItems()).single.name, 'New shirt');
     await auth.logout();
