@@ -21,25 +21,11 @@ class CommunityFeedScreen extends ConsumerWidget {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'COMMUNITY LOOKBOOK',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Style Inspiration',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Lookbook', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: feedAsync.when(
@@ -127,10 +113,9 @@ class CommunityFeedScreen extends ConsumerWidget {
           ),
 
           // Outfit Photography
-          SizedBox(
-            height: 340,
-            width: double.infinity,
-            child: LuxuryImage(
+          AspectRatio(
+                      aspectRatio: .86,
+                      child: LuxuryImage(
               imageUrl: post.imageUrl,
               fit: BoxFit.cover,
             ),
@@ -144,7 +129,7 @@ class CommunityFeedScreen extends ConsumerWidget {
               children: [
                 Text(
                   post.outfitTitle,
-                  style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700).copyWith(fontSize: 18),
+                  style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700).copyWith(fontSize: 22),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -182,8 +167,7 @@ class CommunityFeedScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const Spacer(),
-                    Icon(Iconsax.share, size: 18, color: colors.textMuted),
+                    
                   ],
                 ),
               ],
