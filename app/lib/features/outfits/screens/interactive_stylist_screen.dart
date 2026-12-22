@@ -313,26 +313,7 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'UPDATED CURATION',
-                style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 1.2),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: colors.accent.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${(outfit.aiMatchScore > 1 ? outfit.aiMatchScore : (outfit.aiMatchScore * 100)).toInt()}% Match',
-                  style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
+          Text('Updated look', style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(
             outfit.title,
@@ -426,31 +407,11 @@ class _InteractiveStylistStudioScreenState extends ConsumerState<InteractiveStyl
             child: Icon(Iconsax.magic_star, size: 16, color: colors.accent),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: colors.card,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: colors.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(colors.accent),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Stylist is curating...',
-                  style: OtdTokens.caption(color: colors.textMuted),
-                ),
-              ],
-            ),
+          Expanded(
+            child: Semantics(liveRegion: true, child: Text(
+              'Checking your closet…',
+              style: OtdTokens.caption(color: colors.textMuted),
+            )),
           ),
         ],
       ),
