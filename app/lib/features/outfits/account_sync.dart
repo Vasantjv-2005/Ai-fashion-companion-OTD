@@ -41,7 +41,7 @@ class AccountSync {
     final items = {for (final item in wardrobe) item.id: item};
     final validId = RegExp(r'^[a-fA-F0-9]{24}$');
     String key(String name, List<String> ids) =>
-        (ids.toList()..sort()).join(',') + ':' + name.trim().toLowerCase();
+        '${(ids.toList()..sort()).join(',')}:${name.trim().toLowerCase()}';
     final known = <String>{};
     final pending = <String, Map<String, dynamic>>{};
     final incoming = <OutfitRecommendation>[];
@@ -80,7 +80,7 @@ class AccountSync {
           skipped++;
           continue;
         }
-        final id = 'account_' + (row['_id'] as String);
+        final id = 'account_${row['_id'] as String}';
         if (local.any((look) => look.id == id)) continue;
         incoming.add(OutfitRecommendation(id: id, title: name,
           description: 'Saved to your account', items: ids.map((id) => items[id]!).toList(),
