@@ -1,4 +1,4 @@
-name: OTD Phase 1
+name: OTD web and mobile
 on:
   push:
     branches: [Balaji-phase1]
@@ -82,3 +82,15 @@ jobs:
           fi
       - run: flutter pub get
       - run: flutter build ios --simulator --debug
+      - name: Launch on an iPhone simulator and verify the process stays alive
+        timeout-minutes: 8
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for runtime,devs in json.load(sys.stdin)["devices"].items() if ".iOS-" in runtime for d in devs if d["name"].startswith("iPhone")))')
+          xcrun simctl bootstatus "$device" -b
+          product=build/ios/iphonesimulator/Runner.app
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$product/Info.plist")
+          xcrun simctl install "$device" "$product"
+          launch=$(xcrun simctl launch "$device" "$bundle")
+          echo "$launch"
+          sleep 12
+          kill -0 "$(echo "$launch" | awk '{print $NF}')"
