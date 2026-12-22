@@ -10,6 +10,7 @@ import '../wardrobe/wardrobe_repository.dart';
 // User Profile Provider
 class UserProfileNotifier extends StateNotifier<UserProfile> {
   final String _keyProfile;
+  bool _edited = false;
   static const String _defaultKey = 'otd_user_profile';
 
   UserProfileNotifier([String scope = '', String name = 'Alexa'])
@@ -37,7 +38,7 @@ class UserProfileNotifier extends StateNotifier<UserProfile> {
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (!mounted) return;
+      if (!mounted || _edited) return;
       final str = prefs.getString(_keyProfile);
       if (str != null) {
         state = UserProfile.fromJson(jsonDecode(str) as Map<String, dynamic>);
@@ -46,11 +47,19 @@ class UserProfileNotifier extends StateNotifier<UserProfile> {
   }
 
   Future<void> updateProfile(UserProfile newProfile) async {
+    await saveProfile(newProfile);
+  }
+
+  Future<bool> saveProfile(UserProfile newProfile) async {
+    if (!mounted) return false;
+    _edited = true;
     state = newProfile;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_keyProfile, jsonEncode(newProfile.toJson()));
-    } catch (_) {}
+      return await prefs.setString(_keyProfile, jsonEncode(newProfile.toJson()));
+    } catch (_) {
+      return false;
+    }
   }
 }
 
