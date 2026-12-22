@@ -5,7 +5,7 @@ import {
   loadStoredSettings,
   SETTINGS_UPDATED_EVENT,
   type UserSettings,
-} from './SettingsModal';
+} from './settingsStorage';
 
 export interface NotificationItem {
   id: string;
