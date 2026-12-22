@@ -72,27 +72,28 @@ class _OnboardingGoalsScreenState extends ConsumerState<OnboardingGoalsScreen> {
     }
   }
 
+  bool _saving = false;
+
   Future<void> _handleComplete() async {
-    if (_selectedGoals.isEmpty) return;
-
-    final current = ref.read(userProfileProvider);
-    final updated = current.copyWith(
-      goals: _selectedGoals.toList(),
-    );
-    ref.read(userProfileProvider.notifier).updateProfile(updated);
-
-    // Mark onboarding done in persistent session
-    await ref.read(authNotifierProvider.notifier).completeOnboarding();
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Welcome to OTD, ${updated.name}! Your wardrobe is ready.'),
-          backgroundColor: OtdTokens.goldDeep,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    if (_selectedGoals.isEmpty || _saving) return;
+    setState(() => _saving = true);
+    final session = ref.read(authNotifierProvider);
+    final owner = session.state.user;
+    try {
+      final updated = ref.read(userProfileProvider).copyWith(goals: _selectedGoals.toList());
+      final saved = await ref.read(userProfileProvider.notifier).saveProfile(updated);
+      if (!mounted || owner != session.state.user) return;
+      if (!saved) throw StateError('Local profile save failed');
+      await session.completeOnboarding();
+      if (!mounted || owner != session.state.user) return;
       context.go('/home');
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save your profile. Please try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -199,8 +200,8 @@ class _OnboardingGoalsScreenState extends ConsumerState<OnboardingGoalsScreen> {
                 vertical: 16,
               ),
               child: OtdButton(
-                text: 'Complete Profile',
-                onPressed: _selectedGoals.isNotEmpty ? _handleComplete : null,
+                text: _saving ? 'Saving…' : 'Complete Profile',
+                onPressed: !_saving && _selectedGoals.isNotEmpty ? _handleComplete : null,
               ),
             ),
           ],
