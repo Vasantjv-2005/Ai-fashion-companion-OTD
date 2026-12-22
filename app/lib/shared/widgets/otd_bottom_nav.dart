@@ -57,7 +57,7 @@ class OtdBottomNav extends StatelessWidget {
                     onTap: () => onTabSelected(1),
                   ),
                   IconButton.filled(
-                    tooltip: 'Add a piece',
+                    tooltip: 'Plan an outfit',
                     style: IconButton.styleFrom(
                       backgroundColor: OtdTokens.gold,
                       foregroundColor: OtdTokens.espresso,
@@ -111,35 +111,35 @@ class _NavTabItem extends StatelessWidget {
         selected: isSelected,
         button: true,
         label: compact ? label : null,
-        child: InkWell(
-        onTap: onTap,
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 22,
-              color: color,
-            ),
-            if (!compact) const SizedBox(height: 3),
-            if (!compact) Text(
-              label,
-              textAlign: TextAlign.center,
-              style: OtdTokens.label(
-                color: color,
-                weight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                letterSpacing: 0.2,
+        child: Tooltip(
+          message: compact ? label : '',
+          excludeFromSemantics: true,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 22, color: color),
+                  if (!compact) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: OtdTokens.label(
+                        color: color,
+                        weight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-          ],
+          ),
         ),
-      ),
-      ),
       ),
     );
   }
