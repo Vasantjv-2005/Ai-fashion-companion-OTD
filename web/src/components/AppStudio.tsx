@@ -1,3 +1,4 @@
+import AccountTransfer from './AccountTransfer';
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import {
   Home,
@@ -320,10 +321,10 @@ export const AppStudio: React.FC<AppStudioProps> = ({
 
   // Prefer authenticated account name over local demo profile fallback
   const userDisplayName = isAuthenticated
-    ? user?.name?.trim() || profile.name.trim() || 'Style Member'
+    ? profile.name.trim() || user?.name?.trim() || 'Style Member'
     : 'Guest Curator';
   const userGreetingName = isAuthenticated
-    ? (user?.name?.trim() || profile.name.trim() || 'Stylist').split(' ')[0]
+    ? (profile.name.trim() || user?.name?.trim() || 'Stylist').split(' ')[0]
     : 'Curator';
 
   const [guestPromptState, setGuestPromptState] = useState<{
@@ -4284,6 +4285,10 @@ export const AppStudio: React.FC<AppStudioProps> = ({
                 </div>
               </div>
 
+              {isAuthenticated && user && isScopeSynced && (
+                <AccountTransfer key={workspaceScopeId} owner={user.id} looks={savedLooksList}
+                  add={incoming => updateSavedLooksList(prev => [...incoming, ...prev])} />
+              )}
               {savedLooksList.length === 0 ? (
                 <div className="py-16 text-center rounded-3xl border border-dashed border-[var(--border-card)] p-8 space-y-3 bg-[var(--pill-bg)]/30">
                   <Bookmark className="w-10 h-10 mx-auto text-[var(--text-muted)]" />
