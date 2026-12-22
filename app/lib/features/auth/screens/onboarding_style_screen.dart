@@ -131,17 +131,8 @@ class _OnboardingStyleScreenState extends ConsumerState<OnboardingStyleScreen> {
                     const SizedBox(height: 20),
 
                     // 2-Column Grid of Style Personas
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: MediaQuery.sizeOf(context).width < 350 ||
-                            MediaQuery.textScalerOf(context).scale(14) > 18 ? 1 : 2,
-                        mainAxisExtent: 126 + MediaQuery.textScalerOf(context).scale(78),
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                      ),
-                      itemCount: _styleArchetypes.length,
+                    ChoiceLayout(
+                itemCount: _styleArchetypes.length,
                       itemBuilder: (context, index) {
                         final item = _styleArchetypes[index];
                         final title = item['title']!;
