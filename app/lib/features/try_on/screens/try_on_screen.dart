@@ -59,7 +59,7 @@ class _VirtualTryOnScreenState extends ConsumerState<VirtualTryOnScreen> {
                 children: [
                   Text(
                     'SELECT ${label.toUpperCase()}',
-                    style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 1.5),
+                    style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(letterSpacing: 0.6),
                   ),
                   IconButton(
                     icon: Icon(Icons.close, size: 20, color: colors.textMuted),
@@ -196,7 +196,7 @@ class _VirtualTryOnScreenState extends ConsumerState<VirtualTryOnScreen> {
         backgroundColor: colors.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: colors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -205,22 +205,8 @@ class _VirtualTryOnScreenState extends ConsumerState<VirtualTryOnScreen> {
             }
           },
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'FITTING STUDIO',
-              style: OtdTokens.caption(
-                color: colors.accent,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 2.0),
-            ),
-            Text(
-              'Virtual Try-On',
-              style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700),
-            ),
-          ],
-        ),
+        title: Text('Try on', maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: OtdTokens.headingSmall(color: colors.textPrimary, weight: FontWeight.w700)),
         actions: [
           Container(
             margin: const EdgeInsets.only(right: 16),
@@ -325,7 +311,7 @@ class _VirtualTryOnScreenState extends ConsumerState<VirtualTryOnScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  'Layered 2D Studio Preview',
+                                  '2D outfit preview',
                                   style: TextStyle(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w600,
@@ -380,7 +366,7 @@ class _VirtualTryOnScreenState extends ConsumerState<VirtualTryOnScreen> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          'ACTIVE ENSEMBLE',
+                                          'What you’re wearing',
                                           style: OtdTokens.caption(color: colors.accent, weight: FontWeight.w700).copyWith(fontSize: 8.5),
                                         ),
                                         Text(
@@ -471,7 +457,7 @@ class _VirtualTryOnScreenState extends ConsumerState<VirtualTryOnScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? colors.accent : Colors.transparent,
+            color: isSelected ? OtdTokens.gold : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           alignment: Alignment.center,
