@@ -162,7 +162,7 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
                     Row(
                       children: [
                         GestureDetector(
-                          onTap: () => context.push('/profile'),
+                          onTap: () => context.go('/profile'),
                           child: Container(
                             width: 36,
                             height: 36,
@@ -190,8 +190,8 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Column(
+                        if (MediaQuery.sizeOf(context).width >= 600) const SizedBox(width: 10),
+                        if (MediaQuery.sizeOf(context).width >= 600) Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
@@ -227,6 +227,7 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
                     Row(
                       children: [
                         IconButton(
+                          tooltip: 'Notifications',
                           icon: const Icon(
                             Icons.notifications_none_outlined,
                             size: 20,
@@ -235,6 +236,7 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
                           onPressed: () => context.push('/notifications'),
                         ),
                         IconButton(
+                          tooltip: 'Switch theme',
                           icon: Icon(
                             isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
                             size: 20,
@@ -245,6 +247,7 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
                           },
                         ),
                         IconButton(
+                          tooltip: 'Settings',
                           icon: const Icon(
                             Icons.tune_outlined,
                             size: 19,
@@ -252,31 +255,10 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
                           ),
                           onPressed: () => context.push('/settings'),
                         ),
-                        const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: () => ProfileDnaSheet.show(context),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: elevatedColor,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: AppTheme.gold.withValues(alpha: 0.5)),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.person_outline, size: 14, color: AppTheme.gold),
-                                const SizedBox(width: 6),
-                                Text(
-                                  userProfile.name,
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        IconButton(
+                          tooltip: 'Style profile',
+                          onPressed: () => ProfileDnaSheet.show(context),
+                          icon: const Icon(Icons.person_outline, color: AppTheme.gold),
                         ),
                       ],
                     ),
@@ -293,9 +275,10 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Screen 8 Header: Dynamic Greeting & Weather Chip
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      runSpacing: 8,
                       children: [
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,6 +289,8 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
                             ),
                             Text(
                               userProfile.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: OtdTokens.headingLarge(
                                 color: textColor,
                                 weight: FontWeight.w700,
@@ -581,7 +566,10 @@ class _DailyOtdScreenState extends ConsumerState<DailyOtdScreen> {
                           itemBuilder: (context, idx) {
                             final look = displayRecent[idx];
                             return GestureDetector(
-                              onTap: () => context.push('/plan/result'),
+                              onTap: () {
+                                ref.read(curatedOutfitProvider.notifier).setOutfit(look);
+                                context.push('/plan/result');
+                              },
                               child: Container(
                                 width: 140,
                                 padding: const EdgeInsets.all(10),
