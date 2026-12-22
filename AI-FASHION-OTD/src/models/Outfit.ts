@@ -87,6 +87,7 @@ const outfitSchema = new Schema(
             default: "all-season",
         },
 
+        status: { type: String, enum: ["generated", "saved", "worn"] },
         isFavorite: {
             type: Boolean,
             default: false,
