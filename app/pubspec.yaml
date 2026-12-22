@@ -1,7 +1,7 @@
 name: fashion_companion_app
 description: "AI Fashion Companion - Outfit of the Day (OTD) mobile application."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -35,12 +35,12 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/images/app_icon.png"
-  adaptive_icon_background: "#F7EFE0"
+  adaptive_icon_background: "#F8F7F4"
   adaptive_icon_foreground: "assets/images/app_icon_foreground.png"
 
 flutter_native_splash:
-  color: "#F7EFE0"
-  color_dark: "#09090C"
+  color: "#F8F7F4"
+  color_dark: "#121315"
   image: "assets/images/otd_logo.png"
   image_dark: "assets/images/otd_logo.png"
   android: true
