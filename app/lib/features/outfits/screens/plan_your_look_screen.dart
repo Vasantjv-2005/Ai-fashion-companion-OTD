@@ -38,7 +38,7 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
     ref.read(planLookProvider.notifier).setStep(step);
     _pageController.animateToPage(
       step,
-      duration: const Duration(milliseconds: 280),
+      duration: const Duration(milliseconds: 190),
       curve: Curves.easeInOut,
     );
   }
@@ -395,16 +395,8 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
 
           const SizedBox(height: 20),
 
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 1.25,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
-            itemCount: occasions.length,
+          ChoiceLayout(
+                itemCount: occasions.length,
             itemBuilder: (context, index) {
               final occ = occasions[index];
               final title = occ['title'] as String;
@@ -431,7 +423,7 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
           if (state.occasion == 'Custom') ...[
             const SizedBox(height: 20),
             Text(
-              'SPECIFY YOUR OCCASION',
+              'Your occasion',
               style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.0),
             ),
             const SizedBox(height: 8),
@@ -487,22 +479,14 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Choose the emotional energy and fashion persona you want to project today.',
+            'Pick the feeling you want your outfit to have.',
             style: OtdTokens.bodyMedium(color: colors.textMuted),
           ),
 
           const SizedBox(height: 20),
 
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 1.35,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
-            itemCount: moods.length,
+          ChoiceLayout(
+                itemCount: moods.length,
             itemBuilder: (context, index) {
               final m = moods[index];
               final title = m['title']!;
@@ -541,7 +525,7 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Weather & Timing',
+            'Time and weather',
             style: OtdTokens.headingLarge(
               color: colors.textPrimary,
               weight: FontWeight.w700,
@@ -664,7 +648,7 @@ class _PlanYourLookScreenState extends ConsumerState<PlanYourLookScreen> {
                   child: OtdChip(
                     label: w,
                     isSelected: isSelected,
-                    height: 44,
+                    height: 26 + MediaQuery.textScalerOf(context).scale(20),
                     onTap: () =>
                         ref.read(planLookProvider.notifier).setWhen(w),
                   ),
