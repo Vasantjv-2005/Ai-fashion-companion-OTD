@@ -1,3 +1,4 @@
+import '../../../core/api/endpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +21,8 @@ class ItemDetectedScreen extends ConsumerStatefulWidget {
 }
 
 class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
+  bool _upload = false;
+  bool _saving = false;
   late GarmentCategory _category;
   late String _colour;
   late String _type;
@@ -84,6 +87,8 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
   }
 
   Future<void> _handleAddToCloset() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     final newItem = WardrobeItem(
       id: 'usr_item_${DateTime.now().millisecondsSinceEpoch}',
       name: '$_colour $_type',
@@ -101,12 +106,27 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
       addedDate: DateTime.now(),
     );
 
-    await ref.read(wardrobeProvider.notifier).addItem(newItem);
+    var photoFailed = false;
+    try {
+      final closet = ref.read(wardrobeProvider.notifier);
+      if (_upload) {
+        photoFailed = !(await closet.addWithPhoto(newItem));
+      } else {
+        await closet.addItem(newItem);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not confirm the save. Check your closet before retrying.'),
+      ));
+      return;
+    }
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${newItem.name} added to your Digital Closet!'),
+          content: Text(photoFailed ? 'Item saved. Photo upload failed. Use JPEG, PNG or WebP up to 5 MB.' : '${newItem.name} added to your Digital Closet!'),
           backgroundColor: OtdTokens.goldDeep,
           behavior: SnackBarBehavior.floating,
         ),
@@ -271,6 +291,14 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
 
               const SizedBox(height: 32),
 
+              if (Endpoints.live)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Sync this photo'),
+                  subtitle: const Text('Anyone with the image link can view the photo. JPEG, PNG or WebP up to 5 MB.'),
+                  value: _upload,
+                  onChanged: _saving ? null : (v) => setState(() => _upload = v ?? false),
+                ),
               // Buttons: Retake / Add to Closet
               Row(
                 children: [
@@ -287,6 +315,7 @@ class _ItemDetectedScreenState extends ConsumerState<ItemDetectedScreen> {
                       text: 'Add to Closet',
                       variant: OtdButtonVariant.primary,
                       icon: const Icon(Icons.add, size: 18),
+                      isLoading: _saving,
                       onPressed: _handleAddToCloset,
                     ),
                   ),
