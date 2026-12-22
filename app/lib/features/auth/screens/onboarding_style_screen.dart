@@ -134,9 +134,10 @@ class _OnboardingStyleScreenState extends ConsumerState<OnboardingStyleScreen> {
                     GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.95,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: MediaQuery.sizeOf(context).width < 350 ||
+                            MediaQuery.textScalerOf(context).scale(14) > 18 ? 1 : 2,
+                        mainAxisExtent: 126 + MediaQuery.textScalerOf(context).scale(78),
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
                       ),
