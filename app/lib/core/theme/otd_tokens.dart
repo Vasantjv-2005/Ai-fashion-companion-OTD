@@ -1,35 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-/// OTD luxury design system tokens pixel-matched to the 30-screen reference.
+/// Shared type, spacing and color roles for both appearances.
 class OtdTokens {
   // Light Luxury Palette (Ivory Silk & Espresso)
-  static const Color ivoryCanvas = Color(0xFFF7EFE0);
-  static const Color ivoryCard = Color(0xFFFBF6EC);
-  static const Color ivoryCardElevated = Color(0xFFF3E9D7);
-  static const Color ivoryBorder = Color(0xFFEADBCE);
-  static const Color ivoryBorderSubtle = Color(0xFFEFE4D6);
-  static const Color espresso = Color(0xFF1C1612);
-  static const Color espressoBody = Color(0xFF4A3E36);
-  static const Color espressoMuted = Color(0xFF8A7969);
-  static const Color espressoSubtle = Color(0xFFB5A594);
+  static const Color ivoryCanvas = Color(0xFFF8F7F4);
+  static const Color ivoryCard = Color(0xFFFFFFFF);
+  static const Color ivoryCardElevated = Color(0xFFF0EDE8);
+  static const Color ivoryBorder = Color(0xFFE1DDD6);
+  static const Color ivoryBorderSubtle = Color(0xFFEDEAE5);
+  static const Color espresso = Color(0xFF211D1E);
+  static const Color espressoBody = Color(0xFF514B4B);
+  static const Color espressoMuted = Color(0xFF6C6463);
+  static const Color espressoSubtle = Color(0xFF817776);
 
   // Dark Luxury Palette (Obsidian Noir)
-  static const Color obsidianCanvas = Color(0xFF09090C);
-  static const Color obsidianCard = Color(0xFF15151A);
-  static const Color obsidianCardElevated = Color(0xFF1F1F27);
-  static const Color obsidianBorder = Color(0xFF2C2C35);
-  static const Color obsidianText = Color(0xFFF8F9FA);
-  static const Color obsidianTextMuted = Color(0xFFA2A2AD);
-  static const Color obsidianTextSubtle = Color(0xFF6B6B76);
+  static const Color obsidianCanvas = Color(0xFF121315);
+  static const Color obsidianCard = Color(0xFF1D1E21);
+  static const Color obsidianCardElevated = Color(0xFF292A2D);
+  static const Color obsidianBorder = Color(0xFF38393C);
+  static const Color obsidianText = Color(0xFFF9F7F2);
+  static const Color obsidianTextMuted = Color(0xFFB9B5B0);
+  static const Color obsidianTextSubtle = Color(0xFF999793);
 
   // Champagne & Deep Gold Accents
-  static const Color gold = Color(0xFFD4AF37);
-  static const Color goldDeep = Color(0xFFA67C1E);
-  static const Color goldLight = Color(0xFFF7E7A9);
-  static const Color goldMuted = Color(0xFFE3D4B4);
-  static const Color goldTint = Color(0x1FD4AF37); // ~12% opacity gold
-  static const Color goldGlow = Color(0x40D4AF37);
+  static const Color gold = Color(0xFFE3BD91);
+  static const Color goldDeep = Color(0xFF784635);
+  static const Color goldLight = Color(0xFFF7DEC3);
+  static const Color goldMuted = Color(0xFFEBDCCD);
+  static const Color goldTint = Color(0x14784635); // ~12% opacity gold
+  static const Color goldGlow = Color(0x12E3BD91);
 
   // Status & Utility Colors
   static const Color white = Color(0xFFFFFFFF);
@@ -37,15 +36,15 @@ class OtdTokens {
   static const Color rose = Color(0xFFE11D48);
 
   // Geometry & Radii
-  static const double radiusCard = 20.0;
-  static const double radiusCardLg = 24.0;
-  static const double radiusChip = 12.0;
+  static const double radiusCard = 16.0;
+  static const double radiusCardLg = 20.0;
+  static const double radiusChip = 24.0;
   static const double radiusInput = 14.0;
-  static const double radiusButton = 16.0;
+  static const double radiusButton = 28.0;
   static const double buttonHeight = 52.0;
 
   // Spacing
-  static const double screenPaddingH = 22.0;
+  static const double screenPaddingH = 20.0;
   static const double screenPaddingV = 20.0;
   static const double gapSection = 24.0;
   static const double gapItems = 16.0;
@@ -53,7 +52,7 @@ class OtdTokens {
 
   // Typography helpers
   static TextStyle headingLarge({Color? color, FontWeight weight = FontWeight.w600}) {
-    return GoogleFonts.cormorantGaramond(
+    return TextStyle(fontFamily: 'Cormorant Garamond', 
       fontSize: 32,
       fontWeight: weight,
       height: 1.15,
@@ -63,7 +62,7 @@ class OtdTokens {
   }
 
   static TextStyle headingMedium({Color? color, FontWeight weight = FontWeight.w600}) {
-    return GoogleFonts.cormorantGaramond(
+    return TextStyle(fontFamily: 'Cormorant Garamond', 
       fontSize: 26,
       fontWeight: weight,
       height: 1.2,
@@ -73,7 +72,7 @@ class OtdTokens {
   }
 
   static TextStyle headingSmall({Color? color, FontWeight weight = FontWeight.w600}) {
-    return GoogleFonts.cormorantGaramond(
+    return TextStyle(fontFamily: 'Cormorant Garamond', 
       fontSize: 21,
       fontWeight: weight,
       height: 1.25,
@@ -83,7 +82,7 @@ class OtdTokens {
   }
 
   static TextStyle bodyLarge({Color? color, FontWeight weight = FontWeight.w400}) {
-    return GoogleFonts.inter(
+    return TextStyle(fontFamily: 'Inter', 
       fontSize: 15,
       fontWeight: weight,
       height: 1.45,
@@ -92,8 +91,8 @@ class OtdTokens {
   }
 
   static TextStyle bodyMedium({Color? color, FontWeight weight = FontWeight.w400}) {
-    return GoogleFonts.inter(
-      fontSize: 13.5,
+    return TextStyle(fontFamily: 'Inter', 
+      fontSize: 14,
       fontWeight: weight,
       height: 1.4,
       color: color,
@@ -101,7 +100,7 @@ class OtdTokens {
   }
 
   static TextStyle bodySmall({Color? color, FontWeight weight = FontWeight.w400}) {
-    return GoogleFonts.inter(
+    return TextStyle(fontFamily: 'Inter', 
       fontSize: 12,
       fontWeight: weight,
       height: 1.35,
@@ -109,8 +108,8 @@ class OtdTokens {
     );
   }
 
-  static TextStyle label({Color? color, FontWeight weight = FontWeight.w600, double letterSpacing = 0.5}) {
-    return GoogleFonts.inter(
+  static TextStyle label({Color? color, FontWeight weight = FontWeight.w600, double letterSpacing = 0.1}) {
+    return TextStyle(fontFamily: 'Inter', 
       fontSize: 12,
       fontWeight: weight,
       letterSpacing: letterSpacing,
@@ -118,9 +117,9 @@ class OtdTokens {
     );
   }
 
-  static TextStyle caption({Color? color, FontWeight weight = FontWeight.w400, double letterSpacing = 0.4}) {
-    return GoogleFonts.inter(
-      fontSize: 10.5,
+  static TextStyle caption({Color? color, FontWeight weight = FontWeight.w400, double letterSpacing = 0.15}) {
+    return TextStyle(fontFamily: 'Inter', 
+      fontSize: 11.5,
       fontWeight: weight,
       letterSpacing: letterSpacing,
       color: color,
@@ -128,7 +127,7 @@ class OtdTokens {
   }
 
   static TextStyle buttonText({Color? color, FontWeight weight = FontWeight.w600}) {
-    return GoogleFonts.inter(
+    return TextStyle(fontFamily: 'Inter', 
       fontSize: 15,
       fontWeight: weight,
       letterSpacing: 0.2,
@@ -140,7 +139,7 @@ class OtdTokens {
   static List<BoxShadow> softShadow({bool isDark = false, double blur = 14, double offsetY = 4}) {
     return [
       BoxShadow(
-        color: isDark ? Colors.black.withValues(alpha: 0.35) : const Color(0xFF1C1612).withValues(alpha: 0.04),
+        color: isDark ? Colors.black.withValues(alpha: 0.12) : const Color(0xFF211D1E).withValues(alpha: 0.025),
         blurRadius: blur,
         offset: Offset(0, offsetY),
       ),
@@ -150,8 +149,8 @@ class OtdTokens {
   static List<BoxShadow> goldGlowShadow() {
     return [
       BoxShadow(
-        color: gold.withValues(alpha: 0.28),
-        blurRadius: 18,
+        color: gold.withValues(alpha: 0.05),
+        blurRadius: 8,
         spreadRadius: 1,
         offset: const Offset(0, 4),
       ),
@@ -206,7 +205,7 @@ class OtdColors extends ThemeExtension<OtdColors> {
     textMuted: OtdTokens.espressoMuted,
     primaryButtonBg: OtdTokens.espresso,
     primaryButtonText: OtdTokens.white,
-    accent: OtdTokens.gold,
+    accent: OtdTokens.goldDeep,
     accentDeep: OtdTokens.goldDeep,
     accentTint: OtdTokens.goldTint,
   );
@@ -217,15 +216,15 @@ class OtdColors extends ThemeExtension<OtdColors> {
     card: OtdTokens.obsidianCard,
     cardElevated: OtdTokens.obsidianCardElevated,
     border: OtdTokens.obsidianBorder,
-    borderSubtle: Color(0xFF22222A),
+    borderSubtle: Color(0xFF2C2D30),
     textPrimary: OtdTokens.obsidianText,
-    textSecondary: Color(0xFFD6D6E0),
+    textSecondary: Color(0xFFDDDAD6),
     textMuted: OtdTokens.obsidianTextMuted,
     primaryButtonBg: OtdTokens.gold,
     primaryButtonText: OtdTokens.espresso,
     accent: OtdTokens.gold,
     accentDeep: OtdTokens.goldLight,
-    accentTint: Color(0x28D4AF37),
+    accentTint: Color(0x28E3BD91),
   );
 
   static OtdColors of(BuildContext context) {
