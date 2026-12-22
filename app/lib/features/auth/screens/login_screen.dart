@@ -200,11 +200,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 // Sign up footer link
                 Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        "Don't have an account? ",
+                  child: Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center,
+                    runSpacing: 6, children: [Text("New to OTD? ",
                         style: OtdTokens.bodyMedium(color: colors.textMuted),
                       ),
                       GestureDetector(
