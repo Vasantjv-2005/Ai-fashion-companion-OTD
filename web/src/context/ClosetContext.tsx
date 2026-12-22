@@ -1,6 +1,6 @@
 import { apiClient, API_BASE_URL } from '../services/api';
 import { getSessionEpoch } from '../services/authSession';
-import React, { createContext, useContext, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { createContext, useContext, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { subscribeAuthSessionEvents } from '../services/authSession';
 import {
@@ -555,9 +555,9 @@ function loadScopedWorkspace(
   };
 }
 
-const ClosetContext = createContext<ClosetContextType | undefined>(undefined);
+export const ClosetContext = createContext<ClosetContextType | undefined>(undefined);
 
-export const ClosetProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const useClosetValue = (): ClosetContextType => {
   const { status, user } = useAuth();
   const workspaceScope = useMemo(
     () => resolveWorkspaceScope(status, user?.id),
@@ -1406,35 +1406,29 @@ export const ClosetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     );
   };
 
-  return (
-    <ClosetContext.Provider
-      value={{
-        profile: activeWorkspace.profile,
-        updateProfile,
-        closet: activeWorkspace.closet,
-        syncWardrobe,
-        addClosetItem,
-        deleteClosetItem,
-        updateClosetItem,
-        archiveClosetItem,
-        restoreClosetItem,
-        currentOutfit: activeWorkspace.currentOutfit,
-        generateOutfit,
-        modifyOutfit,
-        isGenerating: activeWorkspace.isGenerating,
-        history: activeWorkspace.history,
-        shoppingList: activeWorkspace.shoppingList,
-        addToShoppingList,
-        updateShoppingListItem,
-        removeFromShoppingList,
-        clearShoppingList,
-        isItemInShoppingList,
-        checkItemOwnership,
-      }}
-    >
-      {children}
-    </ClosetContext.Provider>
-  );
+  return {
+    profile: activeWorkspace.profile,
+    updateProfile,
+    closet: activeWorkspace.closet,
+    syncWardrobe,
+    addClosetItem,
+    deleteClosetItem,
+    updateClosetItem,
+    archiveClosetItem,
+    restoreClosetItem,
+    currentOutfit: activeWorkspace.currentOutfit,
+    generateOutfit,
+    modifyOutfit,
+    isGenerating: activeWorkspace.isGenerating,
+    history: activeWorkspace.history,
+    shoppingList: activeWorkspace.shoppingList,
+    addToShoppingList,
+    updateShoppingListItem,
+    removeFromShoppingList,
+    clearShoppingList,
+    isItemInShoppingList,
+    checkItemOwnership,
+  };
 };
 
 export const useCloset = (): ClosetContextType => {
