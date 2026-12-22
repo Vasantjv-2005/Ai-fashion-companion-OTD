@@ -20,127 +20,68 @@ class SelectableTile extends StatelessWidget {
     required this.isSelected,
     required this.onTap,
     this.height,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(13),
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = OtdColors.of(context);
 
-    final bg = isSelected ? colors.accentTint : colors.card;
-    final borderColor = isSelected ? colors.accent : colors.border;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(OtdTokens.radiusCard),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          height: height,
-          padding: padding,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(OtdTokens.radiusCard),
-            border: Border.all(
-              color: borderColor,
-              width: isSelected ? 1.5 : 1.0,
-            ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: colors.accent.withValues(alpha: 0.18),
-                      blurRadius: 12,
-                      offset: const Offset(0, 3),
-                    ),
-                  ]
-                : OtdTokens.softShadow(isDark: colors.isDark, blur: 8, offsetY: 2),
-          ),
-          child: Stack(
-            children: [
-              // Main content
-              Align(
-                alignment: Alignment.center,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    if (imageUrl != null) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          imageUrl!,
-                          height: 64,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Container(
-                            height: 64,
-                            color: colors.cardElevated,
-                            child: Icon(Icons.image_outlined, color: colors.textMuted),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                    ] else if (icon != null) ...[
-                      icon!,
-                      const SizedBox(height: 10),
-                    ],
-                    Text(
-                      title,
-                      style: OtdTokens.headingSmall(
-                        color: isSelected ? (colors.isDark ? colors.accent : OtdTokens.goldDeep) : colors.textPrimary,
-                        weight: FontWeight.w600,
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle!,
-                        style: OtdTokens.bodySmall(color: colors.textMuted),
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-
-              // Gold corner badge when selected
-              if (isSelected)
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: colors.accent.withValues(alpha: 0.4),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.check,
-                      size: 14,
-                      color: OtdTokens.white,
-                    ),
-                  ),
-                ),
-            ],
+    final ink = colors.textPrimary;
+    final radius = BorderRadius.circular(16);
+    return Semantics(
+      selected: isSelected, button: true,
+      child: Material(color: colors.card, borderRadius: radius,
+        child: InkWell(borderRadius: radius, onTap: onTap,
+          child: AnimatedContainer(
+            duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 150),
+            constraints: BoxConstraints(minHeight: height ?? 0),
+            padding: padding,
+            decoration: BoxDecoration(borderRadius: radius,
+              color: isSelected ? colors.accentTint : Colors.transparent,
+              border: Border.all(color: isSelected ? colors.accent : colors.border, width: 1.2)),
+            child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (imageUrl != null) ...[
+                  ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(imageUrl!,
+                    height: 70, fit: BoxFit.cover, cacheWidth: 420,
+                    errorBuilder: (_, error, stack) => SizedBox(height: 70,
+                      child: Icon(Icons.checkroom, color: colors.textMuted)))),
+                  const SizedBox(height: 10),
+                ],
+                Row(children: [
+                  if (icon != null) ...[icon!, const SizedBox(width: 8)],
+                  Expanded(child: Text(title, style: OtdTokens.bodyMedium(color: ink, weight: FontWeight.w600))),
+                  if (isSelected) ...[const SizedBox(width: 4), Icon(Icons.check_circle, color: colors.accent, size: 18)],
+                ]),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 5),
+                  Text(subtitle!, style: OtdTokens.bodySmall(color: colors.textMuted)),
+                ],
+              ]),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Selection grids share the available width but never impose a height on text.
+class ChoiceLayout extends StatelessWidget {
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+  const ChoiceLayout({super.key, required this.itemCount, required this.itemBuilder});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final scaled = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final columns = ((box.maxWidth + 12) / (166 * scaled)).floor().clamp(1, 3);
+      final width = (box.maxWidth - (columns - 1) * 12) / columns;
+      return Wrap(spacing: 12, runSpacing: 12, children: [
+        for (var i = 0; i < itemCount; i++)
+          SizedBox(width: width, child: itemBuilder(context, i)),
+      ]);
+    });
   }
 }
