@@ -10,6 +10,22 @@ import 'package:fashion_companion_app/shared/models/fashion_models.dart';
 import 'package:fashion_companion_app/features/auth/screens/settings_screen.dart';
 import 'package:fashion_companion_app/core/theme/app_theme.dart';
 
+class _ClosetFixture extends MockWardrobeRepository {
+  @override
+  Future<List<WardrobeItem>> getWardrobeItems() async => [
+    WardrobeItem(
+      id: 'dress', name: 'Silk dress', category: GarmentCategory.onePiece,
+      brand: 'Atelier', color: 'Ivory', imageUrl: '', purchasePrice: 0,
+      addedDate: DateTime(2026),
+    ),
+    WardrobeItem(
+      id: 'shirt', name: 'Linen shirt', category: GarmentCategory.tops,
+      brand: 'Atelier', color: 'Blue', formality: 5, imageUrl: '', purchasePrice: 0,
+      addedDate: DateTime(2026),
+    ),
+  ];
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -225,6 +241,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(ProviderScope(
+      overrides: [wardrobeRepositoryProvider.overrideWithValue(_ClosetFixture())],
       child: MaterialApp(
         theme: AppTheme.luxuryLightTheme,
         home: const MediaQuery(
@@ -237,9 +254,9 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Search closet'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'IVORY  brunello');
+    await tester.enterText(find.byType(TextField), 'IVORY  atelier');
     await tester.pumpAndSettle();
-    expect(find.text('Seamless Silk-Cashmere High Neck'), findsOneWidget);
+    expect(find.text('Silk dress'), findsOneWidget);
     await tester.tap(find.text('Formality'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Black-Tie Formal'));
@@ -252,7 +269,8 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     await tester.tap(find.byTooltip('Switch to Sectioned View'));
     await tester.pumpAndSettle();
-    expect(find.text('See all'), findsWidgets);
+    expect(find.text('See all'), findsNWidgets(2));
+    expect(find.text('Silk dress'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
