@@ -23,7 +23,7 @@ import { SettingsModal } from './src/components/ui/SettingsModal';
 function Probe() {
   const [open, setOpen] = React.useState(false);
   const auth = useAuth();
-  const {closet, addClosetItem} = useCloset();
+  const {closet, addClosetItem, updateClosetItem, deleteClosetItem} = useCloset();
   if (auth.isInitializing) return null;
   if (!auth.isAuthenticated) {
     const credentials = {email:'studio-ci@example.com', password:'SampleOnly-2026!'};
@@ -38,6 +38,8 @@ function Probe() {
       brand:'Sample', fit:'Regular', formality:1, icon:'T', imageUrl:canvas.toDataURL('image/jpeg')});
   }
   return <><button onClick={add}>Add sample</button>
+    <button onClick={() => updateClosetItem(closet[0].id, {name:'Edited tee'})}>Rename sample</button>
+    <button onClick={() => deleteClosetItem(closet[0].id)}>Remove sample</button>
     <span data-testid="count">{closet.length}</span>
     {closet.map(i => <img alt={i.name} key={i.id} src={i.imageUrl} />)}
     <button onClick={() => setOpen(true)}>Open settings</button>
@@ -50,7 +52,7 @@ createRoot(document.getElementById('root')).render(
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome')
-        for action in ['Register', 'Login']:
+        for step, action in enumerate(['Register', 'Login', 'Login', 'Login']):
             page = browser.new_page()
             page.on('pageerror', lambda error: print('Browser error', error.name))
             page.goto('http://127.0.0.1:5173/wardrobe-check.html')
@@ -58,7 +60,7 @@ try:
             if action == 'Register':
                 page.get_by_role('button', name='Add sample').click(timeout=12000)
             page.get_by_role('button', name='Open settings').click(timeout=12000)
-            sync = page.get_by_role('button', name='Sync new items')
+            sync = page.get_by_role('button', name='Sync wardrobe')
             expect(sync).to_be_visible(timeout=12000)
             consent = page.get_by_role('checkbox', name='Include local photos')
             expect(consent).not_to_be_checked()
@@ -70,7 +72,7 @@ try:
                 sync.click()
                 expect(page.get_by_text('1 photos uploaded', exact=False)).to_be_visible()
                 expect(consent).not_to_be_checked()
-            else:
+            elif step == 1:
                 expect(page.get_by_test_id('count')).to_have_text('0')
                 sync.click()
                 expect(page.get_by_text('0 items uploaded · 1 in account')).to_be_visible()
@@ -78,9 +80,29 @@ try:
                 img = page.get_by_alt_text('Black tee')
                 assert '/wardrobe/images/' in img.get_attribute('src')
                 expect(img).to_have_js_property('naturalWidth', 32)
+                page.get_by_text('Rename sample').dispatch_event('click')
+                expect(page.get_by_alt_text('Edited tee')).to_have_count(1)
+                sync.click()
+                expect(page.get_by_text('1 edited', exact=False)).to_be_visible()
+            elif step == 2:
+                sync.click()
+                expect(page.get_by_alt_text('Edited tee')).to_have_js_property('naturalWidth', 32)
+                for approve in [False, True]:
+                    page.get_by_text('Remove sample').dispatch_event('click')
+                    expect(page.get_by_test_id('count')).to_have_text('0')
+                    page.once('dialog', lambda dialog: dialog.accept() if approve else dialog.dismiss())
+                    sync.click()
+                    if approve:
+                        expect(page.get_by_text('1 deleted', exact=False)).to_be_visible()
+                    else:
+                        expect(page.get_by_test_id('count')).to_have_text('1')
+            else:
+                sync.click()
+                expect(page.get_by_text('0 items uploaded · 0 in account')).to_be_visible()
+                expect(page.get_by_test_id('count')).to_have_text('0')
             page.close()
         browser.close()
-        print('Browser wardrobe sync, opt-in JPEG and second session verified')
+        print('Browser wardrobe sync, opt-in JPEG and cross-session edits and deletions verified')
 finally:
     client.unlink(missing_ok=True)
     fixture.unlink(missing_ok=True)
