@@ -103,7 +103,7 @@ class _OnboardingAboutScreenState extends ConsumerState<OnboardingAboutScreen> {
                   children: [
                     // Title & Subtitle
                     Text(
-                      'Tell us about you',
+                      'Your fit',
                       style: OtdTokens.headingLarge(
                         color: colors.textPrimary,
                         weight: FontWeight.w700,
@@ -119,8 +119,8 @@ class _OnboardingAboutScreenState extends ConsumerState<OnboardingAboutScreen> {
 
                     // Gender Selection
                     Text(
-                      'GENDER',
-                      style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.0),
+                      'Gender',
+                      style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 0.15),
                     ),
                     const SizedBox(height: 10),
                     Wrap(spacing: 8, runSpacing: 8,
@@ -142,8 +142,8 @@ class _OnboardingAboutScreenState extends ConsumerState<OnboardingAboutScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'HEIGHT',
-                          style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.0),
+                          'Height',
+                          style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 0.15),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -182,8 +182,8 @@ class _OnboardingAboutScreenState extends ConsumerState<OnboardingAboutScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'WEIGHT',
-                          style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.0),
+                          'Weight',
+                          style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 0.15),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -219,8 +219,8 @@ class _OnboardingAboutScreenState extends ConsumerState<OnboardingAboutScreen> {
 
                     // Body Shape Selector
                     Text(
-                      'BODY SHAPE',
-                      style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 1.0),
+                      'Body shape',
+                      style: OtdTokens.label(color: colors.textSecondary, letterSpacing: 0.15),
                     ),
                     const SizedBox(height: 12),
                     GridView.builder(
