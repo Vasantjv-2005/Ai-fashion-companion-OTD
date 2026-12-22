@@ -24,41 +24,13 @@ class StepProgress extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (stepLabel != null || onBack != null) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              if (onBack != null)
-                IconButton(
-                  onPressed: onBack,
-                  icon: Icon(
-                    Icons.arrow_back_ios_new,
-                    size: 18,
-                    color: colors.textPrimary,
-                  ),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                )
-              else
-                const SizedBox.shrink(),
-              if (stepLabel != null)
-                Text(
-                  stepLabel!,
-                  style: OtdTokens.label(
-                    color: colors.textMuted,
-                    letterSpacing: 1.0,
-                  ),
-                )
-              else
-                Text(
-                  'STEP $currentStep OF $totalSteps',
-                  style: OtdTokens.label(
-                    color: colors.textMuted,
-                    letterSpacing: 1.0,
-                  ),
-                ),
-              const SizedBox(width: 18), // Visual balance for back button
-            ],
-          ),
+          Row(children: [
+            if (onBack != null) IconButton(tooltip: 'Back', onPressed: onBack,
+              icon: Icon(Icons.arrow_back_rounded, color: colors.textPrimary)),
+            Expanded(child: Text(stepLabel ?? 'Step $currentStep of $totalSteps', textAlign: TextAlign.center,
+              style: OtdTokens.label(color: colors.textSecondary, letterSpacing: .5))),
+            if (onBack != null) const SizedBox(width: 48),
+          ]),
           const SizedBox(height: 12),
         ],
         // Segmented capsules
@@ -67,9 +39,9 @@ class StepProgress extends StatelessWidget {
             final isCompleted = index < currentStep;
             return Expanded(
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
+                duration: const Duration(milliseconds: 160),
                 curve: Curves.easeInOut,
-                height: 4.5,
+                height: 3,
                 margin: EdgeInsets.only(
                   right: index == totalSteps - 1 ? 0 : 6,
                 ),
@@ -79,7 +51,7 @@ class StepProgress extends StatelessWidget {
                   boxShadow: isCompleted
                       ? [
                           BoxShadow(
-                            color: colors.accent.withValues(alpha: 0.35),
+                            color: colors.accent.withValues(alpha: 0.04),
                             blurRadius: 4,
                             offset: const Offset(0, 1),
                           ),
