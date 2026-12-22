@@ -59,7 +59,7 @@ class OtdButton extends StatelessWidget {
         fg = colors.textPrimary;
         border = BorderSide(
           color: colors.border,
-          width: 1.5,
+          width: 1,
         );
         break;
       case OtdButtonVariant.ghost:
@@ -87,11 +87,7 @@ class OtdButton extends StatelessWidget {
                 icon!,
                 const SizedBox(width: 8),
               ],
-              Text(
-                text,
-                style: OtdTokens.buttonText(color: fg),
-                textAlign: TextAlign.center,
-              ),
+              Flexible(child: Text(text, style: OtdTokens.buttonText(color: fg), textAlign: TextAlign.center)),
               if (suffixIcon != null) ...[
                 const SizedBox(width: 8),
                 suffixIcon!,
@@ -101,16 +97,16 @@ class OtdButton extends StatelessWidget {
 
     return SizedBox(
       width: effectiveWidth,
-      height: height,
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
+          minimumSize: Size(0, height),
           backgroundColor: bg,
           foregroundColor: fg,
           disabledBackgroundColor: bg.withValues(alpha: 0.5),
           disabledForegroundColor: fg.withValues(alpha: 0.5),
           elevation: 0,
-          padding: padding ?? const EdgeInsets.symmetric(horizontal: 20),
+          padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(borderRadius),
             side: border,
