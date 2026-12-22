@@ -55,3 +55,27 @@ From app, run flutter analyze and flutter test. To exercise provider selection w
     flutter test --dart-define=OTD_API_BASE_URL=https://otd.invalid/api test/account_api_test.dart
 
 The contract tests use a loopback server. The separate recognition workflow runs the model on a generated JPEG, starts a disposable MongoDB service, Express and FastAPI, then exercises Flutter and the React settings dialog in Chrome. The browser check covers photo consent, retrieval, simultaneous edits, cancellation and confirmed deletion in isolated sessions. It uses temporary accounts and no Atlas credentials. The connected test is skipped in ordinary Flutter runs. Verify physical devices and the deployed API separately.
+
+## Manual checks after the automated builds pass
+
+Use a disposable account and sample photos. Record the commit, device or simulator, OS, viewport, text size and demo or connected mode for each run. Mark each item pass, fail or blocked. For a failure include the exact action and what appeared instead. Remove personal details from screenshots.
+
+### Offline Android demo and iOS simulator
+
+- [ ] Open the app after a clean install. Check the demo label and use fictional details. At larger text sizes confirm the controls remain readable and tappable.
+- [ ] In onboarding, set a height different from the default. Advance, go back and confirm it remains selected. Complete all three steps once. Reopen the profile and verify measurements and style choices.
+- [ ] In Home, test a long name, switch themes and open settings. Open two different recent looks in turn. Compare each result with the tapped look.
+- [ ] In the closet, add a sample photo. Deny camera access once, then retry using the gallery. Search by color and brand together. Apply an incompatible formality filter, clear it and switch to grouped view. Check that one-piece garments appear.
+- [ ] Plan a look from a top and bottom without shoes. Check that neither piece is duplicated. With more than one combination available, try another and compare the garments.
+- [ ] Open Stylist. Ask to swap shoes when there is no matching pair. Use the add shortcut and return. Send another request, immediately start a new chat and check that no old reply appears. Check that the keyboard leaves the input visible.
+- [ ] Save a look and relaunch. Confirm the saved list and profile belong to the intended account. Verify that signing out removes access to the account screens.
+
+### Browser and connected builds
+
+- [ ] Repeat onboarding and profile editing at 360 px and desktop width. A blank name should return focus to the name field. A valid name should still be visible after closing and reopening the profile.
+- [ ] Complete the account exchange checks above using a connected build. Check that declining photo upload preserves the garment metadata. Test lost connectivity and retry after reconnecting.
+- [ ] With two sessions open, edit the same garment in each before syncing. Sync one session and then the other. Verify the second session shows a local copy and the account holds the first change.
+
+### Scope of the demo
+
+The downloadable APK runs offline. Flutter weather, venue and community data are samples. The planner and Stylist use local rules. The planner score measures formality fit, so it cannot predict whether someone will like an outfit. Try-on provides a layered 2D preview. FashionCLIP recognition is a separate connected feature. Profile preferences are stored locally. Verify live account data against an approved HTTPS deployment before release. The iOS simulator launch check covers startup only. A signed build on a physical iPhone still needs testing.
