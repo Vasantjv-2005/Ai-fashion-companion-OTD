@@ -1,3 +1,4 @@
+
 import os
 import tempfile
 import time
@@ -10,6 +11,8 @@ from fastapi import FastAPI, UploadFile, File, HTTPException
 from starlette.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
 
+import src.clothing_classifier as clothing_classifier_module
+
 from src.model_manager import FashionCLIPManager
 from src.clothing_classifier import ClothingClassifier
 from src.color_detector import ColorDetector
@@ -19,10 +22,14 @@ from src.style_detector import StyleDetector
 from src.material_detector import MaterialDetector
 
 
+# --------------------------------------------------
+# FASTAPI APPLICATION
+# --------------------------------------------------
+
 app = FastAPI(
     title="OTD Clothing Recognition API",
     description="Optimized AI-powered clothing image recognition",
-    version="1.6"
+    version="1.8"
 )
 
 
@@ -31,19 +38,23 @@ app = FastAPI(
 # --------------------------------------------------
 
 BOTTOMWEAR = {
-    "jeans", "trousers", "shorts", "leggings", "skirt"
+    "jeans",
+    "trousers",
+    "shorts",
+    "leggings",
+    "skirt"
 }
 
 ALLOWED_EXTENSIONS = {
-    ".jpg", ".jpeg", ".png"
+    ".jpg",
+    ".jpeg",
+    ".png"
 }
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
 
-# Shared FashionCLIP model protection
 AI_LOCK = threading.Lock()
 
-# Independent color detection workers
 executor = ThreadPoolExecutor(max_workers=4)
 
 
@@ -51,7 +62,21 @@ executor = ThreadPoolExecutor(max_workers=4)
 # LOAD AI MODELS ONLY ONCE
 # --------------------------------------------------
 
-print("Loading OTD AI Models...")
+print("\nLoading OTD AI Models...")
+
+print("\n========== CLASSIFIER FILE CHECK ==========")
+print("Imported classifier file:")
+print(clothing_classifier_module.__file__)
+
+print(
+    "Version 2.1 present:",
+    "Classifier Version: 2.1" in open(
+        clothing_classifier_module.__file__,
+        encoding="utf-8"
+    ).read()
+)
+
+print("===========================================\n")
 
 model_manager = FashionCLIPManager()
 
@@ -63,7 +88,7 @@ material_detector = MaterialDetector(model_manager)
 
 color_detector = ColorDetector()
 
-print("All OTD AI Models Loaded Successfully!")
+print("\nAll OTD AI Models Loaded Successfully!\n")
 
 
 # --------------------------------------------------
@@ -76,7 +101,7 @@ def home():
     return {
         "message": "OTD Clothing Recognition API is running",
         "status": "success",
-        "version": "1.6",
+        "version": "1.8",
         "models_loaded": True
     }
 
@@ -92,7 +117,7 @@ def health():
         "status": "healthy",
         "models_loaded": True,
         "service": "OTD Clothing Recognition API",
-        "version": "1.6"
+        "version": "1.8"
     }
 
 
@@ -104,38 +129,70 @@ def run_ai_predictions(image_path):
 
     start_time = time.perf_counter()
 
-    # FashionCLIP is shared by multiple detectors.
-    # Keep access protected to avoid simultaneous model calls.
-
     with AI_LOCK:
 
-        # 1. Category detection
+        # 1. CATEGORY DETECTION
+
+        print("\nCalling Clothing Classifier...")
 
         category_result = classifier.predict(
             image_path,
-            top_k=1
+            top_k=5
         )
 
+        # NEW: DEBUG CLASSIFIER OUTPUT
+
+        print("\n========== CLASSIFIER DEBUG ==========")
+
+        print("Classifier returned:")
+
+        print(category_result)
+
+        print("Number of predictions:", len(category_result))
+
+        print("======================================\n")
+
         if not category_result:
+
             raise ValueError(
                 "Category detection returned no results"
             )
 
+        # 2. DISPLAY CATEGORY ALTERNATIVES
+
+        print("\n" + "=" * 55)
+        print("CATEGORY ALTERNATIVES")
+        print("=" * 55)
+
+        for index, item in enumerate(
+            category_result,
+            start=1
+        ):
+
+            print(
+                f"{index}. {item['category']}: "
+                f"{item['match_score']}%"
+            )
+
+        print("=" * 55 + "\n")
+
+        # 3. FINAL CATEGORY
+
         category = category_result[0]["category"].title()
 
-        # 2. Pattern detection
+        # 4. PATTERN DETECTION
 
         pattern_result = pattern_detector.detect_pattern(
             image_path
         )
 
-        # 3. Occasion detection
+        # 5. OCCASION DETECTION
 
         occasion_result = style_detector.detect_style(
             image_path
         )
 
-        # 4. Sleeve and neckline detection
+        # 6. SLEEVE AND NECKLINE DETECTION
 
         if category.lower() not in BOTTOMWEAR:
 
@@ -152,7 +209,7 @@ def run_ai_predictions(image_path):
             sleeve = "Not applicable"
             neckline = "Not applicable"
 
-        # 5. Material detection
+        # 7. MATERIAL DETECTION
 
         material_results = material_detector.detect_material(
             image_path,
@@ -180,6 +237,8 @@ def run_ai_predictions(image_path):
         "category": category,
 
         "category_score": category_result[0]["match_score"],
+
+        "category_alternatives": category_result,
 
         "pattern": pattern_result,
 
@@ -237,7 +296,7 @@ async def predict_clothing(
 
     try:
 
-        # 1. Validate extension
+        # 1. VALIDATE FILE EXTENSION
 
         extension = os.path.splitext(
             file.filename or ""
@@ -250,7 +309,7 @@ async def predict_clothing(
                 detail="Only JPG, JPEG and PNG images are supported"
             )
 
-        # 2. Read uploaded image with size limit
+        # 2. READ IMAGE WITH SIZE LIMIT
 
         image_bytes = await file.read(
             MAX_FILE_SIZE + 1
@@ -270,7 +329,7 @@ async def predict_clothing(
                 detail="Image size must be 10 MB or less"
             )
 
-        # 3. Save temporary image
+        # 3. SAVE TEMPORARY IMAGE
 
         with tempfile.NamedTemporaryFile(
             delete=False,
@@ -281,10 +340,9 @@ async def predict_clothing(
 
             image_path = temp_file.name
 
-        # Release uploaded bytes reference
         del image_bytes
 
-        # 4. Validate image contents
+        # 4. VALIDATE IMAGE CONTENT
 
         try:
 
@@ -300,25 +358,23 @@ async def predict_clothing(
                 detail=str(error)
             )
 
-        # Start total processing timer
-
         start_time = time.perf_counter()
 
-        # 5. Start color detection independently
+        # 5. START COLOR DETECTION
 
         color_future = executor.submit(
             color_detector.detect_color,
             image_path
         )
 
-        # 6. Run AI predictions in worker thread
+        # 6. RUN AI PREDICTIONS
 
         ai_result = await run_in_threadpool(
             run_ai_predictions,
             image_path
         )
 
-        # 7. Wait asynchronously for color detection
+        # 7. GET COLOR RESULT
 
         color_result = await asyncio.wrap_future(
             color_future
@@ -330,7 +386,7 @@ async def predict_clothing(
                 "Color detector returned no results"
             )
 
-        # 8. Extract prediction results
+        # 8. EXTRACT RESULTS
 
         best_material = ai_result["best_material"]
 
@@ -338,14 +394,14 @@ async def predict_clothing(
 
         occasion_result = ai_result["occasion"]
 
-        # 9. Calculate total processing time
+        # 9. PROCESSING TIME
 
         total_time = round(
             time.perf_counter() - start_time,
             2
         )
 
-        # 10. Return recognition response
+        # 10. API RESPONSE
 
         return {
 
@@ -354,6 +410,10 @@ async def predict_clothing(
             "data": {
 
                 "category": ai_result["category"],
+
+                "categoryAlternatives": ai_result[
+                    "category_alternatives"
+                ],
 
                 "color": color_result["color"],
 
@@ -404,8 +464,7 @@ async def predict_clothing(
 
     finally:
 
-        # Make sure the color task has finished before
-        # deleting its temporary image.
+        # WAIT FOR COLOR DETECTION BEFORE DELETING IMAGE
 
         if color_future is not None:
 
@@ -419,7 +478,7 @@ async def predict_clothing(
 
                 pass
 
-        # Delete temporary image
+        # DELETE TEMPORARY IMAGE
 
         if image_path and os.path.exists(image_path):
 
@@ -431,7 +490,7 @@ async def predict_clothing(
 
                 pass
 
-        # Close uploaded file
+        # CLOSE UPLOADED FILE
 
         await file.close()
 

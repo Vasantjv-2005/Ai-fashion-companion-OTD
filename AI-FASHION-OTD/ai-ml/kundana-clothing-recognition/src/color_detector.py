@@ -7,38 +7,73 @@ class ColorDetector:
 
     def get_color_name(self, rgb):
 
-        r, g, b = map(int, rgb)
+        r, g, b = map(float, rgb)
 
-        pixel = np.uint8([[[r, g, b]]])
+        pixel = np.uint8([[[int(r), int(g), int(b)]]])
 
         h, s, v = cv2.cvtColor(
             pixel, cv2.COLOR_RGB2HSV
         )[0][0]
 
-        if v < 50:
+        h, s, v = float(h), float(s), float(v)
+
+        # Achromatic colours
+        if v < 45:
             return "Black"
-        elif s < 35 and v > 200:
-            return "White"
-        elif s < 35:
+
+        if s < 28:
+            if v > 205:
+                return "White"
             return "Grey"
-        elif h < 10 or h >= 170:
+
+        # Brown shades
+        if 5 <= h < 22 and v < 175:
+            return "Brown"
+
+        # Beige / cream: low saturation, warm light colours
+        if (
+            12 <= h <= 30
+            and s <= 85
+            and v >= 165
+            and r >= g >= b - 5
+        ):
+            return "Beige"
+
+        # Pink: red/magenta hue with lighter value
+        if (
+            (h < 10 or h >= 165)
+            and v >= 145
+            and s >= 35
+        ):
+            return "Pink" if v >= 170 and s < 190 else "Red"
+
+        # Red
+        if h < 10 or h >= 170:
             return "Red"
-        elif h < 22:
-            return "Brown" if v < 180 else "Orange"
-        elif h < 35:
+
+        # Orange
+        if 10 <= h < 22:
+            return "Orange"
+
+        # Yellow
+        if 22 <= h < 35:
             return "Yellow"
-        elif h < 85:
+
+        # Green
+        if 35 <= h < 85:
             return "Green"
-        elif h < 135:
+
+        # Blue
+        if 85 <= h < 135:
             return "Blue"
-        else:
-            return "Purple"
+
+        # Purple
+        return "Purple"
 
     def numpy_kmeans(self, pixels, clusters=3, iterations=15):
 
         rng = np.random.default_rng(42)
 
-        # Sample pixels to make clustering faster
         if len(pixels) > 10000:
             sample_indices = rng.choice(
                 len(pixels), 10000, replace=False
@@ -47,12 +82,10 @@ class ColorDetector:
         else:
             sample = pixels.astype(np.float32)
 
-        # Initialize cluster centers
         centers = sample[
             rng.choice(len(sample), clusters, replace=False)
         ].copy()
 
-        # KMeans clustering using NumPy
         for _ in range(iterations):
 
             distances = np.sum(
@@ -77,7 +110,6 @@ class ColorDetector:
 
             centers = new_centers
 
-        # Assign all pixels to final clusters
         all_pixels = pixels.astype(np.float32)
 
         distances = np.sum(
@@ -91,7 +123,6 @@ class ColorDetector:
             all_labels, minlength=clusters
         )
 
-        # Recalculate centers using all assigned pixels
         for i in range(clusters):
             cluster_pixels = all_pixels[all_labels == i]
 
@@ -152,11 +183,9 @@ class ColorDetector:
 
         order = np.argsort(counts)[::-1]
 
-        # Primary colour
         primary_rgb = centers[order[0]]
         primary_color = self.get_color_name(primary_rgb)
 
-        # Secondary colour
         secondary_rgb = centers[order[1]]
         secondary_color = self.get_color_name(secondary_rgb)
 

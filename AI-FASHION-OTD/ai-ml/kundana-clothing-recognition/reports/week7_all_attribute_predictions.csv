@@ -1,11 +1,11 @@
 image,category,category_score,color,material,material_score,pattern,pattern_score,occasion,occasion_score,sleeve,neckline,processing_time_seconds,status
-black_tshirt.png,T-Shirt,68.08,Black,Polyester,76.0,Plain,99.58,Sportswear,65.08,Short Sleeve,Crew Neckline,1.604,Success
-blue_jeans.png,Jeans,99.94,Blue,Denim,99.98,Plain,91.79,Casual,95.93,Not applicable,Not applicable,0.445,Success
-dress_neckline.png,Dress,97.49,Orange,Cotton,46.54,Plain,99.85,Party Wear,89.39,Three Quarter Sleeve,V Neckline,1.222,Success
-floral_dress.png,Dress,99.82,Red,Unknown,39.13,Floral Patterned,96.55,Party Wear,98.08,Sleeveless,Sweetheart Neckline,0.768,Success
-half_sleeve.png,Shirt,50.77,White,Cotton,94.56,Plain,96.78,Formal,48.13,Short Sleeve,Collared Neckline,0.714,Success
-hoodie.png,Hoodie,99.99,Grey,Fleece,94.21,Plain,99.92,Casual,71.06,Full Sleeve,Crew Neckline,1.596,Success
-long_sleeve.png,Blouse,78.35,Blue,Cotton,77.61,Plain,99.59,Formal,79.58,Full Sleeve,Collared Neckline,1.148,Success
-shirt.png,Shirt,41.87,Orange,Polyester,39.67,Plain,99.74,Casual,81.48,Sleeveless,Round Neckline,1.038,Success
-short_sleeve.png,T-Shirt,64.26,White,Cotton,77.93,Plain,99.02,Casual,97.73,Half Sleeve,Round Neckline,0.906,Success
-white_shirt.png,Shirt,99.35,White,Cotton,78.69,Plain,95.79,Formal,63.48,Full Sleeve,Collared Neckline,0.815,Success
+black_tshirt.png,T-Shirt,100.0,Black,Polyester,88.62,Plain,99.58,Sportswear,65.08,Short Sleeve,Crew Neckline,1.425,Success
+blue_jeans.png,Jeans,99.97,Blue,Denim,99.99,Plain,91.79,Casual,95.93,Not applicable,Not applicable,1.044,Success
+dress_neckline.png,Dress,98.61,Beige,Silk,49.24,Plain,99.85,Party Wear,89.39,Three Quarter Sleeve,V Neckline,1.269,Success
+floral_dress.png,Dress,99.93,Pink,Silk,63.51,Floral Patterned,96.55,Party Wear,98.08,Sleeveless,Sweetheart Neckline,1.156,Success
+half_sleeve.png,Shirt,98.04,White,Cotton,94.21,Plain,96.78,Formal,48.13,Short Sleeve,Collared Neckline,1.196,Success
+hoodie.png,Hoodie,100.0,Grey,Fleece,97.19,Plain,99.92,Casual,71.06,Full Sleeve,Crew Neckline,1.125,Success
+long_sleeve.png,Shirt,98.37,Blue,Cotton,58.13,Plain,99.59,Formal,79.58,Full Sleeve,Collared Neckline,1.108,Success
+shirt.png,T-Shirt,59.8,Beige,Polyester,71.86,Plain,99.74,Casual,81.48,Sleeveless,Round Neckline,1.127,Success
+short_sleeve.png,T-Shirt,99.95,White,Cotton,71.79,Plain,99.02,Casual,97.73,Half Sleeve,Round Neckline,1.086,Success
+white_shirt.png,Shirt,100.0,White,Cotton,89.52,Plain,95.79,Formal,63.48,Full Sleeve,Collared Neckline,1.114,Success
