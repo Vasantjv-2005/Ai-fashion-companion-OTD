@@ -6,3 +6,5 @@ export const notFoundMiddleware: RequestHandler = (req, res) => {
     message: `Route ${req.method} ${req.originalUrl} not found.`,
   });
 };
+
+export default notFoundMiddleware;

@@ -1,13 +1,12 @@
 import { Router } from "express";
 import { authMiddleware } from "../../middlewares/auth.middleware";
-
 import {
-    createWardrobeItemController,
-    confirmClothingController,
-    getWardrobeItemsController,
-    getWardrobeItemByIdController,
-    updateWardrobeItemController,
-    deleteWardrobeItemController,
+  createWardrobeItemController,
+  confirmClothingController,
+  getWardrobeItemsController,
+  getWardrobeItemByIdController,
+  updateWardrobeItemController,
+  deleteWardrobeItemController,
 } from "./wardrobe.controller";
 
 const router = Router();

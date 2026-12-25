@@ -1,1 +1,16 @@
+node_modules/
+dist/
+coverage/
+
 .env
+.env.local
+.env.*.local
+
+*.log
+
+ai-service/.venv/
+ai-service/__pycache__/
+*.pyc
+
+.DS_Store
+Thumbs.db

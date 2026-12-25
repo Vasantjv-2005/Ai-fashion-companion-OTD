@@ -2,7 +2,6 @@
 import type {
     OutfitRecommendation,
 } from "./outfits.types";
-
 /**
  * Validates outfit recommendations against the user's wardrobe.
  *

@@ -33,16 +33,9 @@ const envSchema = z.object({
     .min(32, "JWT_REFRESH_SECRET must contain at least 32 characters.")
     .optional(),
 
-  AI_SERVICE_URL: z
-    .string()
-    .url("AI_SERVICE_URL must be a valid URL.")
-    .optional(),
+  AI_SERVICE_URL: z.string().url("AI_SERVICE_URL must be a valid URL.").optional(),
 
-  AI_SERVICE_TIMEOUT_MS: z.coerce
-    .number()
-    .int()
-    .positive()
-    .default(15000),
+  AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
 
   FRONTEND_URL: z
     .string()

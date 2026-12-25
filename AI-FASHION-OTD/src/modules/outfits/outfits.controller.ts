@@ -381,9 +381,9 @@ export async function generateOutfitsController(
     try {
         const result = await generateOutfitRecommendations(userId, validation.data);
         res.status(200).json({
-            success: true,
-            data: result,
-        });
+    success: true,
+    data: result,
+});
     } catch (error) {
         handleOutfitError(error, res, next);
     }

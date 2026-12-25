@@ -1,30 +1,29 @@
-import type { RequestHandler } from "express";
-import { env } from "./env";
+import cors, { type CorsOptions } from "cors";
 
-const corsMiddleware: RequestHandler = (req, res, next) => {
-  const origin = req.headers.origin;
-  const allowedOrigin = env.FRONTEND_URL;
+function getAllowedOrigins(): string[] {
+  const configuredOrigins = process.env.FRONTEND_URL
+    ?.split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
-  if (origin === allowedOrigin) {
-    res.header("Access-Control-Allow-Origin", origin);
-    res.header("Access-Control-Allow-Credentials", "true");
-    res.header(
-      "Access-Control-Allow-Methods",
-      "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-    );
-    res.header(
-      "Access-Control-Allow-Headers",
-      "Content-Type, Authorization",
-    );
-    res.header("Vary", "Origin");
-  }
+  return configuredOrigins?.length
+    ? configuredOrigins
+    : ["http://localhost:3000"];
+}
 
-  if (req.method === "OPTIONS") {
-    res.sendStatus(204);
-    return;
-  }
+const corsOptions: CorsOptions = {
+  origin(origin, callback) {
+    if (!origin || getAllowedOrigins().includes(origin)) {
+      callback(null, true);
+      return;
+    }
 
-  next();
+    callback(new Error("Origin not allowed by CORS."));
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  maxAge: 86400,
 };
 
-export default corsMiddleware;
+export default cors(corsOptions);

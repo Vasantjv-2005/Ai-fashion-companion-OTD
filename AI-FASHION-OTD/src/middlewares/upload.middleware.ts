@@ -13,15 +13,9 @@ const ALLOWED_IMAGE_TYPES = new Set([
 
 const storage = multer.memoryStorage();
 
-const fileFilter: multer.Options["fileFilter"] = (
-  _req: Request,
-  file: Express.Multer.File,
-  callback,
-): void => {
+const fileFilter: multer.Options["fileFilter"] = (_req, file, callback) => {
   if (!ALLOWED_IMAGE_TYPES.has(file.mimetype.toLowerCase())) {
-    callback(
-      new Error("Only JPEG, PNG, and WebP images are allowed."),
-    );
+    callback(new Error("Only JPEG, PNG, and WebP images are allowed."));
     return;
   }
 
@@ -31,26 +25,20 @@ const fileFilter: multer.Options["fileFilter"] = (
 export const uploadSingleImage = multer({
   storage,
   fileFilter,
-  limits: {
-    fileSize: MAX_IMAGE_SIZE_BYTES,
-    files: 1,
-  },
+  limits: { fileSize: MAX_IMAGE_SIZE_BYTES, files: 1 },
 }).single("image");
 
 export const uploadMultipleImages = multer({
   storage,
   fileFilter,
-  limits: {
-    fileSize: MAX_IMAGE_SIZE_BYTES,
-    files: 5,
-  },
+  limits: { fileSize: MAX_IMAGE_SIZE_BYTES, files: 5 },
 }).array("images", 5);
 
 const fashionClipFileFilter: multer.Options["fileFilter"] = (
-  _req: Request,
-  file: Express.Multer.File,
+  _req,
+  file,
   callback,
-): void => {
+) => {
   const mimeType = file.mimetype.toLowerCase();
   const extension = extname(file.originalname).toLowerCase();
 
@@ -60,9 +48,7 @@ const fashionClipFileFilter: multer.Options["fileFilter"] = (
   const isPng = mimeType === "image/png" && extension === ".png";
 
   if (!isJpeg && !isPng) {
-    callback(
-      new Error("Fashion recognition accepts JPEG and PNG images only."),
-    );
+    callback(new Error("Fashion recognition accepts JPEG and PNG images only."));
     return;
   }
 
@@ -85,15 +71,10 @@ export const uploadSingleFashionClipImage: RequestHandler = (
 ): void => {
   fashionClipUpload.single("file")(req, res, (error?: unknown): void => {
     if (error instanceof multer.MulterError) {
-      const statusCode =
-        error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
-
-      res.status(statusCode).json({
+      const tooLarge = error.code === "LIMIT_FILE_SIZE";
+      res.status(tooLarge ? 413 : 400).json({
         success: false,
-        message:
-          error.code === "LIMIT_FILE_SIZE"
-            ? "Image exceeds the 10 MiB limit."
-            : "Invalid image upload.",
+        message: tooLarge ? "Image exceeds the 10 MiB limit." : "Invalid image upload.",
       });
       return;
     }
@@ -101,10 +82,7 @@ export const uploadSingleFashionClipImage: RequestHandler = (
     if (error) {
       res.status(400).json({
         success: false,
-        message:
-          error instanceof Error
-            ? error.message
-            : "Invalid image upload.",
+        message: error instanceof Error ? error.message : "Invalid image upload.",
       });
       return;
     }
