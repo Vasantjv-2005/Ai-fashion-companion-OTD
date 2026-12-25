@@ -1,7 +1,7 @@
 
 import type {
     OutfitRecommendation,
-} from "../../integrations/ai/ai.types";
+} from "./outfits.types";
 
 /**
  * Creates a consistent key for an outfit combination.

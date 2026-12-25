@@ -150,4 +150,3 @@ export async function deleteOutfitHistory(
         throw new OutfitHistoryServiceError("Outfit history record not found.", 404);
     }
 }
-

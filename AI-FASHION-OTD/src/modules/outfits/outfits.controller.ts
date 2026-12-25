@@ -12,6 +12,7 @@ import {
 import {
     validateCreateOutfit,
     validateUpdateOutfit,
+    validateOutfitGenerationRequest,
 } from "./outfits.validator";
 
 import type {
@@ -367,12 +368,22 @@ export async function generateOutfitsController(
         return;
     }
 
-    try {
-        const result = await generateOutfitRecommendations(userId, req.body);
-        res.status(200).json({
-            success: true,
-            data: result,
+    const validation = validateOutfitGenerationRequest(req.body ?? {});
+    if (!validation.success) {
+        res.status(400).json({
+            success: false,
+            message: "Invalid outfit generation context.",
+            errors: validation.error.flatten(),
         });
+        return;
+    }
+
+    try {
+        const result = await generateOutfitRecommendations(userId, validation.data);
+        res.status(200).json({
+    success: true,
+    data: result,
+});
     } catch (error) {
         handleOutfitError(error, res, next);
     }

@@ -1,3 +1,178 @@
+<<<<<<< HEAD
+import mongoose, {
+    Schema,
+    type Document,
+    type Model,
+    type Types,
+} from "mongoose";
+
+import {
+    CLOTHING_CATEGORIES,
+    CLOTHING_SEASONS,
+    CLOTHING_STYLES,
+    CLOTHING_COLORS,
+    CLOTHING_FABRICS,
+    CLOTHING_PATTERNS,
+    CLOTHING_OCCASIONS,
+    SLEEVE_LENGTHS,
+    type ClothingCategory,
+    type ClothingSeason,
+    type ClothingStyle,
+    type ClothingColor,
+    type ClothingFabric,
+    type ClothingPattern,
+    type ClothingOccasion,
+    type SleeveLength,
+} from "../modules/wardrobe/wardrobe.types";
+
+export interface IWardrobeItem extends Document {
+    userId: Types.ObjectId;
+    name: string;
+    category: ClothingCategory;
+    color: string;
+    style: ClothingStyle;
+    season: ClothingSeason[];
+
+    secondaryColor?: ClothingColor | null;
+    fabric?: ClothingFabric | null;
+    pattern?: ClothingPattern | null;
+    occasion?: ClothingOccasion | null;
+    sleeveLength?: SleeveLength | null;
+
+    brand?: string;
+    notes?: string;
+    imageFileId?: Types.ObjectId;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+const wardrobeItemSchema = new Schema<IWardrobeItem>(
+    {
+        userId: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+            index: true,
+        },
+
+        name: {
+            type: String,
+            required: true,
+            trim: true,
+            minlength: 1,
+            maxlength: 100,
+        },
+
+        category: {
+            type: String,
+            enum: [...CLOTHING_CATEGORIES],
+            required: true,
+            index: true,
+        },
+
+        color: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 50,
+        },
+
+        secondaryColor: {
+            type: String,
+            enum: [...CLOTHING_COLORS, null],
+        },
+
+        fabric: {
+            type: String,
+            enum: [...CLOTHING_FABRICS, null],
+        },
+
+        pattern: {
+            type: String,
+            enum: [...CLOTHING_PATTERNS, null],
+        },
+
+        occasion: {
+            type: String,
+            enum: [...CLOTHING_OCCASIONS, null],
+        },
+
+        sleeveLength: {
+            type: String,
+            enum: [...SLEEVE_LENGTHS, null],
+        },
+
+        style: {
+            type: String,
+            enum: [...CLOTHING_STYLES],
+            required: true,
+            index: true,
+        },
+
+        season: {
+            type: [
+                {
+                    type: String,
+                    enum: [...CLOTHING_SEASONS],
+                },
+            ],
+            required: true,
+            validate: {
+                validator: (seasons: string[]) =>
+                    seasons.length > 0 &&
+                    new Set(seasons).size === seasons.length,
+                message: "At least one unique season is required.",
+            },
+        },
+
+        brand: {
+            type: String,
+            trim: true,
+            maxlength: 100,
+        },
+
+        notes: {
+            type: String,
+            trim: true,
+            maxlength: 1000,
+        },
+
+        imageFileId: {
+            type: Schema.Types.ObjectId,
+            default: undefined,
+        },
+    },
+    {
+        timestamps: true,
+        versionKey: false,
+        collection: "wardrobe_items",
+    },
+);
+
+wardrobeItemSchema.index({
+    userId: 1,
+    createdAt: -1,
+});
+
+wardrobeItemSchema.index({
+    userId: 1,
+    category: 1,
+});
+
+wardrobeItemSchema.index({
+    userId: 1,
+    name: 1,
+});
+
+export const WardrobeItem: Model<IWardrobeItem> =
+    (mongoose.models.WardrobeItem as Model<IWardrobeItem> | undefined) ??
+    mongoose.model<IWardrobeItem>(
+        "WardrobeItem",
+        wardrobeItemSchema,
+    );
+
+export default WardrobeItem;
+=======
 import mongoose, {
     Schema,
     type Document,
@@ -119,3 +294,4 @@ export const WardrobeItem: Model<IWardrobeItem> =
     );
 
 export default WardrobeItem;
+>>>>>>> origin/main

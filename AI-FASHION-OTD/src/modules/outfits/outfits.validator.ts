@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { OUTFIT_STYLES } from "../../models/Outfit";
 
 const outfitOccasions = [
     "casual",
@@ -114,4 +115,23 @@ export function validateCreateOutfit(data: unknown) {
 
 export function validateUpdateOutfit(data: unknown) {
     return updateOutfitSchema.safeParse(data);
+}
+
+
+export const outfitGenerationRequestSchema = z.object({
+    occasion: z.enum(outfitOccasions).optional(),
+    requestedStyle: z.enum(OUTFIT_STYLES).optional(),
+    season: z.enum(outfitSeasons).optional(),
+    excludedItemIds: z.array(objectIdSchema).max(100).refine(
+        (ids) => new Set(ids).size === ids.length,
+        "Duplicate excluded item IDs are not allowed.",
+    ).optional(),
+    preferredColor: z.string().trim().min(1).max(50).optional(),
+    includeAccessories: z.boolean().optional(),
+}).strict();
+
+export type OutfitGenerationRequestInput = z.infer<typeof outfitGenerationRequestSchema>;
+
+export function validateOutfitGenerationRequest(data: unknown) {
+    return outfitGenerationRequestSchema.safeParse(data);
 }

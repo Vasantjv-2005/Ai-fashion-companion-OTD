@@ -1,8 +1,7 @@
 
 import type {
     OutfitRecommendation,
-} from "../../integrations/ai/ai.types";
-
+} from "./outfits.types";
 /**
  * Validates outfit recommendations against the user's wardrobe.
  *

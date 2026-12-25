@@ -83,3 +83,10 @@ export interface OutfitGenerationRequest {
     includeAccessories?: boolean;
 }
 
+
+
+export interface OutfitRecommendation {
+    itemIds: string[];
+    explanation: string;
+    score?: number;
+}

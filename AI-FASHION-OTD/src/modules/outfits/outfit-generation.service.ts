@@ -5,6 +5,7 @@ import { getRecentWornCombinations } from "./outfit-history.service";
 import { rankOutfits } from "./outfit-ranking.service";
 import { removeRepeatedOutfits } from "./outfit-repetition.service";
 import { validateRecommendations } from "./outfit-validation.service";
+import type { OutfitRecommendation } from "./outfits.types";
 import type { OutfitRecommendation } from "../../integrations/ai/ai.types";
 import type { OutfitGenerationRequest } from "./outfits.types";
 
@@ -158,4 +159,3 @@ export async function generateOutfitRecommendations(
         processingTimeMs,
     };
 }
-

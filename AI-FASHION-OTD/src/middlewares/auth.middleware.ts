@@ -1,40 +1,15 @@
-
-import type { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
-
-import type { JwtAccessTokenPayload } from "../modules/auth/auth.types";
-import type { AuthenticatedRequestUser } from "../modules/auth/auth.types";
-
-function getAccessTokenSecret(): string {
-    const secret = process.env.JWT_ACCESS_SECRET;
-
-    if (!secret || secret.length < 32) {
-        throw new Error("JWT_ACCESS_SECRET is missing or invalid.");
-    }
-
-    return secret;
-}
-
-function isAccessTokenPayload(
-    payload: string | jwt.JwtPayload,
-): payload is jwt.JwtPayload & JwtAccessTokenPayload {
-    return (
-        typeof payload !== "string" &&
-        typeof payload.sub === "string" &&
-        typeof payload.email === "string" &&
-        payload.type === "access"
-    );
-}
+import type { Request, RequestHandler } from "express";
+import jwt, { type JwtPayload } from "jsonwebtoken";
+import { env } from "../config/env";
 
 export interface AuthenticatedRequest extends Request {
-    user?: AuthenticatedRequestUser;
+    user?: {
+        id: string;
+        email: string;
+    };
 }
 
-export function authMiddleware(
-    req: AuthenticatedRequest,
-    res: Response,
-    next: NextFunction,
-): void {
+export const authMiddleware: RequestHandler = (req, res, next) => {
     const authorization = req.headers.authorization;
 
     if (!authorization?.startsWith("Bearer ")) {
@@ -56,13 +31,12 @@ export function authMiddleware(
     }
 
     try {
-        const payload = jwt.verify(
-            token,
-            getAccessTokenSecret(),
-            { algorithms: ["HS256"] },
-        );
+        const secret = process.env.JWT_ACCESS_SECRET || env.JWT_ACCESS_SECRET;
+        const decoded = jwt.verify(token, secret, {
+            algorithms: ["HS256"],
+        });
 
-        if (!isAccessTokenPayload(payload)) {
+        if (typeof decoded === "string") {
             res.status(401).json({
                 success: false,
                 message: "Invalid access token.",
@@ -70,9 +44,39 @@ export function authMiddleware(
             return;
         }
 
-        req.user = {
-            id: payload.sub,
-            email: payload.email,
+        const claims = decoded as JwtPayload;
+
+        if (claims.type !== undefined && claims.type !== "access") {
+            res.status(401).json({
+                success: false,
+                message: "Invalid access token.",
+            });
+            return;
+        }
+
+        const possibleIds = [
+            claims.sub,
+            claims.userId,
+            claims.id,
+            claims._id,
+        ];
+        const userId = possibleIds.find(
+            (value): value is string =>
+                typeof value === "string" && value.length > 0,
+        );
+
+        if (!userId || typeof claims.email !== "string") {
+            res.status(401).json({
+                success: false,
+                message: "Access token is missing required user details.",
+            });
+            return;
+        }
+
+        const authenticatedReq = req as AuthenticatedRequest;
+        authenticatedReq.user = {
+            id: userId,
+            email: claims.email,
         };
 
         next();
@@ -82,4 +86,4 @@ export function authMiddleware(
             message: "Invalid or expired access token.",
         });
     }
-}
+};
